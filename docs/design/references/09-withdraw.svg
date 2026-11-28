@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="1250" viewBox="0 0 320 625" role="img" aria-labelledby="title desc">
+<title id="title">Withdraw with guest selection</title>
+<desc id="desc">Faithful reconstruction of the accepted Round 8 home mockup, with only the temporary product name updated. Sample data.</desc>
+<defs>
+ <clipPath id="phone"><rect width="320" height="625" rx="32"/></clipPath>
+ <filter id="shadow" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#18202D" flood-opacity=".16"/></filter>
+ <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff" stop-opacity=".55"/><stop offset="50%" stop-color="#fff" stop-opacity=".12"/><stop offset="100%" stop-color="#fff" stop-opacity=".3"/></linearGradient>
+</defs>
+<g clip-path="url(#phone)" font-family="LINE Seed Sans TH, LINE Seed Sans, Noto Sans Thai, Tahoma, system-ui, sans-serif">
+ <rect width="320" height="625" fill="#FFFFFF"/>
+ <rect width="320" height="242" fill="#345BFA"/>
+ <text x="23" y="27" font-size="11" font-weight="600" fill="#fff">9:41</text>
+ <rect x="128" y="10" width="64" height="17" rx="9" fill="#18202D"/>
+ <g stroke="#fff" stroke-width="1.6" fill="none"><path d="M266 24 V19 M271 24 V16 M276 24 V13 M281 18 Q287 11 293 18 M284 21 Q287 17 290 21"/><rect x="299" y="15" width="13" height="9" rx="2"/></g>
+ <text x="22" y="69" font-size="28" font-weight="700" letter-spacing="-1.3" fill="#fff">ไอ้ลัค.</text>
+ <circle cx="286" cy="59" r="20" fill="url(#glass)" stroke="#fff" stroke-opacity=".6"/>
+ <g stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"><path d="M280 62 V56 Q280 49 286 49 Q292 49 292 56 V62 L295 65 H277Z M283 69 H289"/></g>
+ <g transform="rotate(-24 282 154)" stroke="#C9D8FF" stroke-width="1.8" opacity=".58" fill="none"><rect x="218" y="54" width="128" height="200" rx="6"/><path d="M218 154 H346"/><circle cx="282" cy="154" r="29"/><rect x="249" y="54" width="66" height="38"/><rect x="249" y="216" width="66" height="38"/></g>
+ <text x="23" y="112" font-size="13" fill="#DCE5FF">นัดถัดไป</text>
+ <text x="20" y="155" font-size="43" font-weight="700" letter-spacing="-1.8" fill="#fff">Matchday.</text>
+ <text x="24" y="180" font-size="13" fill="#fff">วันเสาร์นี้ เจอกันที่สนาม</text>
+ <rect x="0" y="216" width="320" height="430" rx="34" fill="#FFFFFF" filter="url(#shadow)"/>
+ <rect x="138" y="226" width="44" height="4" rx="2" fill="#D8DDE6"/>
+ <circle cx="25" cy="250" r="4" fill="#15805A"/>
+ <text x="36" y="254" font-size="12" font-weight="600" fill="#15805A">จองสนามแล้ว</text>
+ <text x="297" y="254" text-anchor="end" font-size="12" fill="#758093">POLO 1</text>
+ <text x="21" y="291" font-size="28" font-weight="700" fill="#18202D">เสาร์ 5 ธันวาคม</text>
+ <g fill="none" stroke="#758093" stroke-width="1.6" stroke-linecap="round"><circle cx="28" cy="315" r="7"/><path d="M28 310 V315 H32 M22 337 Q28 329 34 337 Q34 343 28 348 Q22 343 22 337Z"/><circle cx="28" cy="337" r="2"/></g>
+ <text x="42" y="320" font-size="16" fill="#18202D">13:00–15:30 น.</text>
+ <text x="42" y="342" font-size="13" fill="#758093">Polo Football Park</text>
+ <path d="M20 361 H300" stroke="#E7EBF2"/>
+ <text x="21" y="388" font-size="16" font-weight="600" fill="#18202D">ใครมาเตะบ้าง</text>
+ <text x="299" y="390" text-anchor="end" font-size="28" font-weight="700" fill="#18202D">18<tspan font-size="16" fill="#758093" font-weight="400">/21</tspan></text>
+ <circle cx="39" cy="422" r="18" fill="#CAD9FF" stroke="#fff" stroke-width="2.5"/><text x="39" y="427" font-size="13" font-weight="600" text-anchor="middle" fill="#18202D">ต</text>
+ <circle cx="68" cy="422" r="18" fill="#FFD299" stroke="#fff" stroke-width="2.5"/><text x="68" y="427" font-size="13" font-weight="600" text-anchor="middle" fill="#18202D">บ</text>
+ <circle cx="97" cy="422" r="18" fill="#C7B8F8" stroke="#fff" stroke-width="2.5"/><text x="97" y="427" font-size="13" font-weight="600" text-anchor="middle" fill="#18202D">ล</text>
+ <circle cx="126" cy="422" r="18" fill="#AADDEB" stroke="#fff" stroke-width="2.5"/><text x="126" y="427" font-size="13" font-weight="600" text-anchor="middle" fill="#18202D">จ</text>
+ <circle cx="155" cy="422" r="18" fill="#FFC6B5" stroke="#fff" stroke-width="2.5"/><text x="155" y="427" font-size="13" font-weight="600" text-anchor="middle" fill="#18202D">ม</text>
+ <text x="299" y="425" font-size="12" text-anchor="end" font-weight="600" fill="#345BFA">ดูรายชื่อ ›</text>
+ <rect x="21" y="451" width="278" height="7" rx="3.5" fill="#E8EDF7"/>
+ <rect x="21" y="451" width="238.3" height="7" rx="3.5" fill="#345BFA"/>
+ <text x="299" y="478" text-anchor="end" font-size="11" fill="#758093">เหลืออีก 3 ที่</text>
+ <rect x="18" y="495" width="230" height="52" rx="26" fill="#345BFA" filter="url(#shadow)"/>
+ <text x="133" y="526" font-size="16" font-weight="600" fill="#fff" text-anchor="middle">ลงชื่อเตะบอล</text>
+ <rect x="256" y="495" width="46" height="52" rx="23" fill="#EEF2FF" stroke="#E0E7F7"/>
+ <g stroke="#345BFA" stroke-width="2" fill="none" stroke-linecap="round"><circle cx="274" cy="513" r="5"/><path d="M264 534 Q264 521 274 521 Q284 521 284 534 M290 509 V519 M285 514 H295"/></g>
+ <rect x="61" y="563" width="198" height="47" rx="23.5" fill="#F5F7FC" stroke="#fff" stroke-width="2" filter="url(#shadow)"/>
+ <rect x="67" y="568" width="59" height="37" rx="19" fill="#E2E9FF"/>
+ <g stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M86 586 L96 576 L106 586 V596 H99 V589 H93 V596 H86Z" stroke="#345BFA"/><g stroke="#8A94A3"><circle cx="160" cy="580" r="5"/><path d="M149 596 Q149 587 160 587 Q171 587 171 596 M218 590 V581 Q218 574 224 574 Q230 574 230 581 V590 L233 594 H215Z"/></g></g>
+ <rect x="108" y="618" width="104" height="4" rx="2" fill="#18202D"/>
+<rect x="0" y="0" width="320" height="625" rx="0" fill="#18202D" opacity=".40"/><rect x="0" y="286" width="320" height="364" rx="30" fill="#FFFFFF" filter="url(#shadow)"/><rect x="139" y="297" width="42" height="4" rx="2" fill="#D8DDE6" /><text x="22" y="322" font-size="23" font-weight="700" fill="#18202D" text-anchor="start" >ถอนชื่อเตะบอล?</text><text x="22" y="348" font-size="13" font-weight="400" fill="#667085" text-anchor="start" >เลือกคนที่ต้องการถอนชื่อ</text><rect x="20" y="364" width="280" height="124" rx="18" fill="#F4F6FA" /><rect x="33" y="378" width="18" height="18" rx="5" fill="#345BFA" /><g transform="translate(35 380) scale(0.5833333333333334)"><path d="M4 12l5 5L20 6" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></g><text x="63" y="392" font-size="14" font-weight="600" fill="#18202D" text-anchor="start" >ตัวคุณเอง</text><rect x="33" y="415" width="18" height="18" rx="5" fill="#FFFFFF" stroke="#C9D2E4" stroke-width="1" /><text x="63" y="429" font-size="14" font-weight="600" fill="#18202D" text-anchor="start" >กล้า</text><rect x="33" y="451" width="18" height="18" rx="5" fill="#FFFFFF" stroke="#C9D2E4" stroke-width="1" /><text x="63" y="465" font-size="14" font-weight="600" fill="#18202D" text-anchor="start" >เนท</text><text x="22" y="508" font-size="12" font-weight="400" fill="#667085" text-anchor="start" >เพื่อนที่ไม่ได้เลือกจะยังอยู่ในรายชื่อ</text><text x="22" y="526" font-size="12" font-weight="400" fill="#667085" text-anchor="start" >และคุณยังเป็นผู้รับผิดชอบ</text><rect x="20" y="546" width="280" height="48" rx="24" fill="#D64545" /><text x="160.0" y="575" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle" >ยืนยันถอนชื่อ</text><text x="160" y="611" font-size="12" font-weight="600" fill="#345BFA" text-anchor="middle" >กลับ</text></g>
+<rect x=".5" y=".5" width="319" height="624" rx="32" stroke="#888" stroke-opacity=".22" fill="none"/>
+</svg>

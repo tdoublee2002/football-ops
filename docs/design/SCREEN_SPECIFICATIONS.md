@@ -1,0 +1,33 @@
+# Screen specifications — MVP
+
+10 primary screens agreed; player list/guest/withdraw/slot selection/task result can be sheets or subviews. Keep role-based navigation. Admin and Avatar are also members with player capabilities; provide clear route back to player experience. Navigation exact routes proposed, no duplicate player-list screen needed. No user-facing “Happy Case”.
+
+| ID | Screen | Main content and actions |
+|---|---|---|
+| S01 | Login | Blue brand hero, Facebook login only; loading/error; no credentials form. |
+| S02 | Membership approval | Pending status and sign out; separate rejected/suspended copy, no access to roster. |
+| S03 | Matchday Home | A1: logo/notification, tilted pitch graphic, Matchday., white overlapping panel, status, date, time, field, count, avatar stack, available spaces, primary join, add guest, floating navigation. Show proposed vs confirmed facts explicitly. |
+| S04 | Notifications | Chronological personal notifications; read/unread/empty; click to relevant authorized screen; mark read/all. |
+| S05 | Profile | display name, Facebook-linked identity, membership, role-specific push opt-in/unsubscribe, sign out. |
+| S06 | Admin Action Center | confirmed headcount/booking/tasks/membership, urgent actionable item with reason, actual/target, owner, due time. All-clear empty state. |
+| S07 | Booking Management | Actual booking distinct from candidate slots; select equal candidates; review decisions; historical changes/failures; show deadline. |
+| S08 | Task Management | status, type, due, assignee, assign/reassign eligible avatars/admin; pending/in-progress/result, obsolete/failed. |
+| S09 | Member Management | pending requests approve/reject, approved members, avatar toggle and membership actions, safe role changes. |
+| S10 | My Tasks / Detail | assigned jobs only, field, date/time, current vs requested, contact instruction, copy text, start, result success/fail/cannot contact, notes. Admin can handle own assigned tasks. |
+
+## S03 state behavior
+- SEARCHING: explain searching, no registration before suitable candidate. Do not fabricate time/field. Show upcoming date only if established.
+- REGISTRATION_OPEN: show proposed slot and `รอยืนยันการจอง`; joining enabled.
+- BOOKED: show actual confirmed field/time and `จองสนามแล้ว`; show counts and actions while registration allowed.
+- Time change event: highlight old/new confirmed details and notify, allow keep/withdraw; no forced re-registration. If change failed, old actual still displayed.
+- Full: show 21/21, join becomes `ลงชื่อสำรอง`; waiting count separate. Self registered: `ลงชื่อแล้ว` or waiting status; explicit withdrawal action; don't label waiting as confirmed. In progress/completed/cancelled: no registration; show factual status/reason; date/time only if known.
+- Zero people: clear empty roster rather than fake avatars. Player count is server-authoritative. Handle error/retry and loading; preserve last known facts with stale indicator, don't display stale candidate as confirmed.
+
+## Sheets and subviews
+Player list: numbered confirmed vs FIFO waiting sections; sponsor attribution for guests; current user's own/guest actions; no private email. Add guest: name entry, sponsor note, capacity/waitlist outcome. Withdraw: explicit self + checkbox choices for each sponsored guest; remaining stay and sponsor remains responsible. Select slot: compare actual durations and fields, show freshness; equal options; selection does not reserve. Assign: eligible approved avatars/admin; due and reason; result screen captures confirmed actual facts and outcome. Booking review: keep/reduce/proceed based on phase; cancellation deadline prominent. Messenger share: current status/date/time/field/count/link, copy, manual paste; no false confirmed label.
+
+## UX constraints
+1–2 taps for common player actions, no push prerequisite for player. iOS Home Screen installation and user gesture for push opt-in, explain only to admin/avatar. In-app remains source of truth. Admin mobile Action Center prioritizes actions; desktop may use sidebar/master-detail. Preserve Electric Club branding across roles. Use safe-area and keyboard-aware sheets; accessible dialog focus; no dead controls. Mockup data (5 Dec 2026, 13:00–15:30, 18/21) illustrative, not live state. For visual regression, compare A1 composition against the canonical `references/01-matchday-a1.png` and capture actual browser screenshots; not an exact screenshot export.
+
+## V2 screen references
+See [reference index](references/README.md) for 21 screen/state references and the component board. Use the canonical A1 home first and preserve its three player navigation destinations (Home, Profile, Notifications); roster remains a Home subview. The supporting images are illustrative and do not replace approved functionality, role guards, or unpictured states.
