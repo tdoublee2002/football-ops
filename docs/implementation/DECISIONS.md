@@ -17,7 +17,7 @@
 O1 — Week identity and rollover: Sunday 09:00 initialization vs Sunday fallback match; determine week key, whether prior session remains current, late Saturday/Sunday booking behavior; confirm preferred day vs longer slot precedence. Resolve before session scheduling.
 O2 — Venue: validate permission to poll, allowed increments, request rate, candidate TTL/revalidation, venue contact workflow, replacement release confirmation and fees after cutoff. Before automated polling/real booking operations.
 O3 — Booking review: persist/reset keep decision after headcount/slot changes; exact escalation timing and late cancellation handling; mismatch between requested and confirmed actual slot; handling in-progress obsolete task. Before task/review automation.
-O4 — Registration: cutoff/open rules at start/end and after session closes, rejoin and history policy, eligibility for adding guests when sponsor has not joined, admin override permissions. Resolve before related behavior. Do not interpret mockup as deciding these cases.
+O4 — Closed for M2 by D01–D04 below.
 O5 — First admin is a manual verified-UUID bootstrap. FastAPI provisions on first authenticated access and serializes administrative edits to protect the last approved admin. Still open: account deletion/retention and Meta publishing/tester restrictions. Before accepting real users.
 O6 — Final DB column/enum/API contracts review, runtime DB role/grants/RLS, integration test DB isolated from production, migrations release plan. Before applying production migrations.
 O7 — Push: retention/retry/invalid endpoint cleanup, shared devices, opt-in role changes, actual iOS PWA behavior; verify VAPID format compatibility with installed pywebpush, no key rotation without plan.
@@ -25,3 +25,12 @@ O8 — Operational readiness: DB connection from Railway, production build runti
 O9 — UI details not yet tested: contrast, safe areas and web glass fidelity on real devices. The official LINE Seed TH/EN webfonts are integrated and verified in Chrome. Sample names/data placeholders only.
 
 This handoff reconstructs available discussion context; not a verbatim transcript. Missing field-level or edge-case decisions remain proposals/open, not silently asserted as approved. Owner reviews and updates register before Codex implements blocked decisions.
+
+## Confirmed M2 decisions
+
+| Decision | Rule |
+|---|---|
+| D01 | Approved members may register only guests, including same-name guests. The sponsor retains responsibility independently of their own participation. |
+| D02 | Self-service requires an open session and a valid future kickoff. Confirmed kickoff takes precedence over proposed kickoff. Close exactly at kickoff. Wednesday review and the venue deadline do not affect registration. |
+| D03 | Keep active participant IDs and queue positions through edits. Withdrawal preserves history. Rejoining creates a fresh entry at the back of the queue. |
+| D04 | Defer administrative roster overrides. Approved admins register under the same rules as players. |

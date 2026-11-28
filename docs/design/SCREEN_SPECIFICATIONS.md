@@ -20,7 +20,7 @@
 - REGISTRATION_OPEN: show proposed slot and `รอยืนยันการจอง`; joining enabled.
 - BOOKED: show actual confirmed field/time and `จองสนามแล้ว`; show counts and actions while registration allowed.
 - Time change event: highlight old/new confirmed details and notify, allow keep/withdraw; no forced re-registration. If change failed, old actual still displayed.
-- Full: show 21/21, join becomes `ลงชื่อสำรอง`; waiting count separate. Self registered: `ลงชื่อแล้ว` or waiting status; explicit withdrawal action; don't label waiting as confirmed. In progress/completed/cancelled: no registration; show factual status/reason; date/time only if known.
+- Full: show 21/21, initial CTA stays `ลงชื่อเตะบอล` and the sheet explains waiting-list placement; waiting count separate. An existing party uses `จัดการการลงชื่อ` and shows waiting positions; explicit withdrawal action; don't label waiting as confirmed. In progress/completed/cancelled: no registration; show factual status/reason; date/time only if known.
 - Zero people: clear empty roster rather than fake avatars. Player count is server-authoritative. Handle error/retry and loading; preserve last known facts with stale indicator, don't display stale candidate as confirmed.
 
 ## Sheets and subviews
@@ -31,3 +31,5 @@ Player list: numbered confirmed vs FIFO waiting sections; sponsor attribution fo
 
 ## V2 screen references
 See [reference index](references/README.md) for 21 screen/state references and the component board. Use the canonical A1 home first and preserve its three player navigation destinations (Home, Profile, Notifications); roster remains a Home subview. The supporting images are illustrative and do not replace approved functionality, role guards, or unpictured states.
+
+M3 internal review implements S06/S07/S08/S10 from the role-aware Profile. The admin dock links to the action center, booking alternatives, tasks and members. An assigned avatar sees the old and requested slots, contact instructions and explicit outcomes. No completed venue action is inferred from starting contact. Slot alternatives can be entered manually until the availability adapter exists.

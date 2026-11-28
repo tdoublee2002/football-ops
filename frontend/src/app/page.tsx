@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { login, logout, saveName, updateMember, reviewMember } from "./actions";
 import { memberApi, type Member, type Status } from "@/lib/membership";
+import BookingCenter from "./booking-center";
 import Matchday from "./matchday";
 import { appName } from "./brand";
 import "./membership.css";
@@ -29,7 +30,16 @@ async function Screen({ searchParams }: PageProps<"/">) {
   const response = configured ? await memberApi("me") : null;
   const user: Member | null = response?.ok ? await response.json() : null;
   const unavailable = response && !response.ok && response.status !== 401;
-  if (user?.membership_status === "APPROVED" && !query.view && !query.error) return <Matchday />;
+  if (user?.membership_status === "APPROVED" && !query.view && !query.error)
+    return <Matchday displayName={user.display_name} />;
+  if (
+    user?.membership_status === "APPROVED" &&
+    typeof query.view === "string" &&
+    ((user.role === "ADMIN" && ["center", "booking", "tasks"].includes(query.view)) ||
+      (user.is_avatar && query.view === "tasks"))
+  ) {
+    return <BookingCenter user={user} view={query.view} error={Boolean(query.error)} />;
+  }
   let title = "เริ่มต้นใช้งาน";
   let screen = "login";
   let content;
@@ -156,6 +166,11 @@ async function Screen({ searchParams }: PageProps<"/">) {
           <strong>{user.display_name}</strong>
           <small>สมาชิกที่ได้รับการอนุมัติ</small>
         </div>
+        {(user.role === "ADMIN" || user.is_avatar) && (
+          <Link href={user.role === "ADMIN" ? "/?view=center" : "/?view=tasks"}>
+            {user.role === "ADMIN" ? "Action Center" : "งานของฉัน"}
+          </Link>
+        )}
         <form action={saveName}>
           <label>
             ชื่อที่แสดง

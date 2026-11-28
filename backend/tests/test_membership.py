@@ -1,65 +1,21 @@
-import json
 import os
-import time
 from concurrent.futures import ThreadPoolExecutor
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from threading import Thread
 from typing import Any
 from uuid import UUID
 
 import jwt
 import psycopg
 import pytest
+from auth_fixture import ADMIN, PLAYER, token
 from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi.testclient import TestClient
-from jwt.algorithms import ECAlgorithm
 from pydantic import SecretStr
 
 from app.config import Settings, postgres_url
 from app.main import create_app
 
-ADMIN = "00000000-0000-4000-8000-000000000001"
-PLAYER = "00000000-0000-4000-8000-000000000002"
 ME = "/api/v1/me"
 MEMBERS = "/api/v1/admin/members"
-PRIVATE = ec.generate_private_key(ec.SECP256R1())
-
-
-@pytest.fixture(scope="module")
-def issuer():
-    public = json.loads(ECAlgorithm.to_jwk(PRIVATE.public_key()))
-    public.update(kid="fixture", alg="ES256", use="sig")
-
-    class Handler(BaseHTTPRequestHandler):
-        def do_GET(self):
-            assert self.path == "/auth/v1/.well-known/jwks.json"
-            self.send_response(200)
-            self.end_headers()
-            self.wfile.write(json.dumps({"keys": [public]}).encode())
-
-    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
-        thread = Thread(target=server.serve_forever, daemon=True)
-        thread.start()
-        try:
-            yield f"http://127.0.0.1:{server.server_port}"
-        finally:
-            server.shutdown()
-            thread.join()
-
-
-def token(issuer, subject=PLAYER, *, key=PRIVATE, kid="fixture", **overrides):
-    claims = dict(
-        iss=issuer + "/auth/v1",
-        aud="authenticated",
-        sub=subject,
-        exp=int(time.time()) + 600,
-        role="authenticated",
-        app_metadata={"provider": "facebook"},
-        user_metadata={"full_name": "Player", "role": "ADMIN"},
-    )
-    claims.update(overrides)
-    signed = jwt.encode(claims, key, algorithm="ES256", headers={"kid": kid})
-    return {"Authorization": "Bearer " + signed}
 
 
 def test_token_rejections(issuer):

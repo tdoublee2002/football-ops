@@ -27,4 +27,4 @@ export MIGRATION_DATABASE_URL="postgresql://migrator:$password@$endpoint"
 export TEST_RUNTIME_URL="postgresql://api_runtime:$password@$endpoint"
 uv run --locked alembic upgrade head
 uv run --locked alembic upgrade head
-uv run --locked pytest tests/test_postgres.py tests/test_membership.py
+uv run --locked pytest tests/test_postgres.py tests/test_membership.py tests/test_matchday.py tests/test_bookings.py

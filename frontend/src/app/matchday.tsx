@@ -1,5 +1,8 @@
 "use client";
 
+import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { Match, Guest } from "@/lib/matchday";
+import { readMatch, submitRegistration } from "./registration-actions";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import {
@@ -16,70 +19,169 @@ import {
 } from "lucide-react";
 import { appName } from "./brand";
 
-// Deterministic visual-review fixture. No production session or participant data.
-const match = {
-  date: "เสาร์ 5 ธันวาคม",
-  isoDate: "2026-12-05",
-  time: "13:00–15:30 น.",
-  venue: "Polo Football Park",
-  field: "POLO 1",
-  capacity: 21,
-  players: [
-    "ต้า",
-    "บอส",
-    "ลัค",
-    "จูน",
-    "มิน",
-    "นัท",
-    "ปอนด์",
-    "ออม",
-    "พีท",
-    "โอม",
-    "ฟ้า",
-    "จิน",
-    "กาย",
-    "ซัน",
-    "อิง",
-    "คิม",
-    "นนท์",
-    "ต้น",
-  ],
+const key = ["matchday", "current"] as const;
+const statuses: Record<string, string> = {
+  SEARCHING: "กำลังหาสนาม",
+  REGISTRATION_OPEN: "เวลาที่เสนอ · ยังไม่ยืนยันสนาม",
+  BOOKED: "รอยืนยันเวลาจอง",
+  CANCELLED: "ยกเลิกนัด",
+  IN_PROGRESS: "กำลังแข่งขัน",
+  COMPLETED: "จบนัดแล้ว",
 };
-
-export default function Home() {
-  // Ordered fixture entries simulate the confirmed roster followed by its FIFO queue.
-  const [entries, setEntries] = useState(
-    match.players.map((name, i) => ({ id: "fixture-" + i, name, owned: false })),
+const dateFormat = new Intl.DateTimeFormat("th-TH", {
+  timeZone: "Asia/Bangkok",
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+});
+const timeFormat = new Intl.DateTimeFormat("th-TH", {
+  timeZone: "Asia/Bangkok",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+export default function Home({ displayName }: { displayName: string }) {
+  const [client] = useState(() => new QueryClient());
+  return (
+    <QueryClientProvider client={client}>
+      <Current displayName={displayName} />
+    </QueryClientProvider>
   );
-  const [self, setSelf] = useState(true);
-  const [guests, setGuests] = useState<{ id: string; name: string }[]>([]);
-  const [removed, setRemoved] = useState<string[]>([]);
-  const dialog = useRef<HTMLDialogElement>(null);
-  const owned = entries.filter((e) => e.owned);
-  const hasSelf = owned.some((e) => e.id === "self");
-  const count = Math.min(entries.length, match.capacity);
-  const added = guests.filter((g) => g.name.trim()).length + Number(self && !hasSelf);
-  const available = Math.max(0, match.capacity - (entries.length - removed.length));
+}
+function Current({ displayName }: { displayName: string }) {
+  const query = useQuery({
+    queryKey: key,
+    queryFn: readMatch,
+    refetchInterval: 30000,
+    retry: false,
+  });
+  if (query.data && !query.isError)
+    return <Session key={query.data.id} data={query.data} displayName={displayName} />;
+  return (
+    <main className="membership">
+      <header>{appName}.</header>
+      <section>
+        <h1>Matchday</h1>
+        <p role="status">
+          {query.isPending ? "กำลังโหลดนัด…" : query.isError ? "โหลดข้อมูลนัดไม่สำเร็จ" : "ยังไม่มีนัดเตะ"}
+        </p>
+        <button onClick={() => query.refetch()} disabled={query.isFetching}>
+          ตรวจสอบอีกครั้ง
+        </button>
+        <Link href="/?view=profile">โปรไฟล์</Link>
+      </section>
+    </main>
+  );
+}
+function Session({ data, displayName }: { data: Match; displayName: string }) {
+  const client = useQueryClient();
+  const start = data.kickoff ? new Date(data.kickoff) : null;
+  const end =
+    start && data.duration_minutes
+      ? new Date(start.getTime() + data.duration_minutes * 60000)
+      : null;
+  const match = {
+    ...data,
+    date: start ? dateFormat.format(start) : "รอกำหนดวัน",
+    isoDate: data.kickoff ?? undefined,
+    time: start
+      ? timeFormat.format(start) + (end ? "–" + timeFormat.format(end) : "") + " น."
+      : "รอกำหนดเวลา",
+    capacity: 21,
+  };
+  const entries = data.participants;
+  const owned = data.registration.participants;
+  const count = entries.filter((p) => p.status === "CONFIRMED").length;
+  const [self, setSelf] = useState(true),
+    [guests, setGuests] = useState<Guest[]>([]);
+  const [revision, setRevision] = useState(0),
+    [busy, setBusy] = useState(false),
+    [notice, setNotice] = useState("");
+  const pending = useRef(false),
+    dialog = useRef<HTMLDialogElement>(null);
+  const total = guests.length + Number(self);
+  const originalSelf = owned.find((p) => p.is_self);
+  const originalGuests = owned.filter((p) => !p.is_self);
+  const added =
+    Number(self && !originalSelf) +
+    guests.filter((g) => !originalGuests.some((p) => p.id === g.id)).length;
+  const retained = new Set(guests.map((g) => g.id));
+  const kept = entries.filter((p) => !p.owned || (p.is_self ? self : retained.has(p.id)));
+  const available = Math.max(0, 21 - kept.length);
   const waiting = Math.max(0, added - available);
-  const total = owned.length - removed.length + added;
-  const trigger = owned.length
-    ? "จัดการการลงชื่อ"
-    : count === match.capacity
-      ? "ลงชื่อสำรอง"
+  const trigger = !data.registration_open
+    ? "ปิดรับลงชื่อ"
+    : owned.length
+      ? "จัดการการลงชื่อ"
       : "ลงชื่อเตะบอล";
-  function openSheet() {
-    setSelf(!owned.length);
-    setGuests([]);
-    setRemoved([]);
-    dialog.current?.showModal();
+  function draft(latest: Match) {
+    const people = latest.registration.participants;
+    setSelf(!people.length || people.some((p) => p.is_self));
+    setGuests(people.filter((p) => !p.is_self).map(({ id, name }) => ({ id, name })));
+    setRevision(latest.registration.revision);
   }
-  function save() {
-    const next = entries.filter((e) => !removed.includes(e.id));
-    if (self && !hasSelf) next.push({ id: "self", name: "คุณ", owned: true });
-    next.push(...guests.map((g) => ({ ...g, name: g.name.trim(), owned: true })));
-    setEntries(next);
-    dialog.current?.close();
+  async function refresh() {
+    const latest = await client.fetchQuery({ queryKey: key, queryFn: readMatch, staleTime: 0 });
+    return latest?.id === data.id ? latest : null;
   }
+  async function openSheet() {
+    if (pending.current) return;
+    pending.current = true;
+    setBusy(true);
+    setNotice("");
+    try {
+      const latest = await refresh();
+      if (latest?.registration_open) {
+        draft(latest);
+        dialog.current?.showModal();
+      } else setNotice("ปิดรับลงชื่อแล้ว");
+    } catch {
+      setNotice("โหลดข้อมูลไม่สำเร็จ กรุณาลองอีกครั้ง");
+    } finally {
+      pending.current = false;
+      setBusy(false);
+    }
+  }
+  async function save() {
+    if (pending.current) return;
+    pending.current = true;
+    setBusy(true);
+    setNotice("");
+    try {
+      const result = await submitRegistration(data.id, { revision, attending: self, guests });
+      if ("match" in result) {
+        client.setQueryData(key, result.match);
+        dialog.current?.close();
+        const people = result.match.registration.participants;
+        const queued = people.filter((p) => p.status === "WAITLISTED");
+        setNotice(
+          people.length
+            ? `บันทึกแล้ว · ตัวจริง ${people.length - queued.length} คน · สำรอง ${queued.length} คน`
+            : "ถอนชื่อแล้ว",
+        );
+        await client.invalidateQueries({ queryKey: key });
+      } else if (result.error === "stale_registration" || result.error === "registration_closed") {
+        const latest = await refresh();
+        if (latest?.registration_open) {
+          draft(latest);
+          setNotice("รายการเปลี่ยนแปลงแล้ว กรุณาตรวจสอบข้อมูลล่าสุดก่อนยืนยัน");
+        } else {
+          dialog.current?.close();
+          setNotice("ปิดรับลงชื่อแล้ว");
+        }
+      } else if (result.error === "forbidden") {
+        await client.invalidateQueries({ queryKey: key });
+      } else setNotice("บันทึกไม่สำเร็จ กรุณาตรวจสอบข้อมูลแล้วลองอีกครั้ง");
+    } catch {
+      setNotice("ยังยืนยันผลไม่ได้ กรุณาลองอีกครั้ง");
+    } finally {
+      pending.current = false;
+      setBusy(false);
+    }
+  }
+  const dirty =
+    self !== Boolean(originalSelf) ||
+    guests.length !== originalGuests.length ||
+    guests.some((g) => originalGuests.find((p) => p.id === g.id)?.name !== g.name);
   return (
     <main className="matchday" id="home">
       <header className="hero">
@@ -98,7 +200,11 @@ export default function Home() {
       <div className="sheet">
         <section aria-labelledby="match-date">
           <div className="row eyebrow">
-            <span className="status">จองสนามแล้ว</span>
+            <span className="status">
+              {data.confirmed_booking && ["BOOKED", "REGISTRATION_OPEN"].includes(data.status)
+                ? "จองสนามแล้ว"
+                : statuses[data.status]}
+            </span>
             <span>{match.field}</span>
           </div>
           <h2 id="match-date">
@@ -123,8 +229,8 @@ export default function Home() {
           </div>
           <div className="row faces-row">
             <div className="faces" aria-hidden="true">
-              {match.players.slice(0, 5).map((name) => (
-                <span key={name}>{name[0]}</span>
+              {entries.slice(0, Math.min(count, 5)).map(({ id, name }) => (
+                <span key={id}>{name[0]}</span>
               ))}
             </div>
             <button className="roster-link" popoverTarget="roster-preview">
@@ -132,10 +238,12 @@ export default function Home() {
             </button>
           </div>
           <progress max={match.capacity} value={count} aria-label="จำนวนผู้เล่นที่ลงชื่อ" />
-          <p className="remaining">เหลืออีก {match.capacity - count} ที่</p>
+          <p className="remaining">
+            {count === match.capacity ? "ตัวจริงเต็มแล้ว" : `เหลืออีก ${match.capacity - count} ที่`}
+          </p>
         </section>
         <div className="actions">
-          <button className="join" onClick={openSheet}>
+          <button className="join" onClick={openSheet} disabled={busy || !data.registration_open}>
             {trigger}
           </button>
         </div>
@@ -147,7 +255,9 @@ export default function Home() {
             <UserRound />
           </Link>
         </nav>
-        <small className="fixture-label">ข้อมูลจำลอง</small>
+        <p className="fixture-label" role="status">
+          {notice || (entries.length > count ? `คิวสำรอง ${entries.length - count} คน` : "")}
+        </p>
       </div>
       <dialog ref={dialog} className="registration" aria-labelledby="registration-title">
         <form
@@ -162,50 +272,41 @@ export default function Home() {
               <X size={18} aria-hidden="true" />
             </button>
           </header>
-          <div className="registration-body">
+          <fieldset className="registration-body" disabled={busy}>
             <p>
               {match.date} · {match.time}
             </p>
-            {owned.map((e) => (
-              <label className="selection" key={e.id}>
-                <input
-                  type="checkbox"
-                  checked={removed.includes(e.id)}
-                  onChange={(ev) =>
-                    setRemoved(
-                      ev.target.checked ? [...removed, e.id] : removed.filter((id) => id !== e.id),
-                    )
-                  }
-                />
-                ถอนชื่อ {e.name} · {entries.indexOf(e) < match.capacity ? "ตัวจริง" : "สำรอง"}
-              </label>
-            ))}
-            {!hasSelf && (
-              <button
-                className="profile-choice"
-                type="button"
-                aria-pressed={self}
-                onClick={() => setSelf(!self)}
-              >
-                <span className="profile-avatar">
-                  <UserRound size={22} aria-hidden="true" />
-                </span>
-                <span>
-                  <strong>คุณ</strong>
-                  <small>ลงชื่อให้ตัวเอง</small>
-                </span>
-                {self ? (
-                  <CircleCheck size={20} aria-hidden="true" />
-                ) : (
-                  <Circle size={20} aria-hidden="true" />
-                )}
-              </button>
-            )}
+            <button
+              className="profile-choice"
+              type="button"
+              aria-pressed={self}
+              onClick={() => setSelf(!self)}
+            >
+              <span className="profile-avatar">
+                <UserRound size={22} aria-hidden="true" />
+              </span>
+              <span>
+                <strong>{displayName}</strong>
+                <small>
+                  {originalSelf?.waiting_position
+                    ? `สำรองลำดับ ${originalSelf.waiting_position}`
+                    : "ลงชื่อให้ตัวเอง"}
+                </small>
+              </span>
+              {self ? (
+                <CircleCheck size={20} aria-hidden="true" />
+              ) : (
+                <Circle size={20} aria-hidden="true" />
+              )}
+            </button>
             {guests.map((guest, i) => (
               <div className="guest-input" key={guest.id}>
                 <label>
-                  ชื่อเพื่อนคนที่ {i + 1}
+                  ชื่อเพื่อนคนที่ {i + 1}{" "}
+                  {originalGuests.find((p) => p.id === guest.id)?.waiting_position &&
+                    `· สำรองลำดับ ${originalGuests.find((p) => p.id === guest.id)?.waiting_position}`}
                   <input
+                    maxLength={80}
                     required
                     pattern=".*\S.*"
                     value={guest.name}
@@ -237,14 +338,17 @@ export default function Home() {
                 ที่ว่าง {available} ที่ · ผู้ลงชื่อเพิ่ม {waiting} คนจะเข้าคิวสำรองตามลำดับ
               </p>
             )}
-          </div>
+            {notice && <p role="status">{notice}</p>}
+          </fieldset>
           <footer>
             <p aria-live="polite">
               จำนวนผู้ลงชื่อ <strong>{total} คน</strong>
             </p>
             <button
               className="join"
-              disabled={(!added && !removed.length) || guests.some((g) => !g.name.trim())}
+              disabled={
+                busy || !data.registration_open || !dirty || guests.some((g) => !g.name.trim())
+              }
             >
               {owned.length ? "ยืนยันการเปลี่ยนแปลง" : `ยืนยันการลงชื่อ ${added} คน`}
             </button>
@@ -257,12 +361,12 @@ export default function Home() {
         aria-labelledby="names-title"
         className="preview-pop"
       >
-        <h2 id="names-title">รายชื่อตัวอย่าง · {count} คน</h2>
+        <h2 id="names-title">รายชื่อผู้เล่น · {count} คน</h2>
         <ol>
           {entries.slice(0, count).map((e) => (
             <li key={e.id}>
               {e.name}
-              {e.owned && e.id !== "self" ? " · เพื่อนของคุณ" : ""}
+              {e.sponsor_name ? " · เพื่อนของ" + (e.owned ? "คุณ" : e.sponsor_name) : ""}
             </li>
           ))}
         </ol>
@@ -273,7 +377,7 @@ export default function Home() {
               {entries.slice(count).map((e) => (
                 <li key={e.id}>
                   {e.name}
-                  {e.owned && e.id !== "self" ? " · เพื่อนของคุณ" : ""}
+                  {e.sponsor_name ? " · เพื่อนของ" + (e.owned ? "คุณ" : e.sponsor_name) : ""}
                 </li>
               ))}
             </ol>
@@ -289,8 +393,8 @@ export default function Home() {
         aria-labelledby="preview-title"
         className="preview-pop"
       >
-        <h2 id="preview-title">ตัวอย่างหน้า Matchday</h2>
-        <p>หน้านี้ใช้ข้อมูลจำลอง การลงชื่อมีผลเฉพาะในตัวอย่างนี้</p>
+        <h2 id="preview-title">การแจ้งเตือน</h2>
+        <p>ระบบแจ้งเตือนยังไม่เปิดใช้งาน</p>
         <button popoverTarget="preview-note" popoverTargetAction="hide">
           กลับหน้านัด
         </button>

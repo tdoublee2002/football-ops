@@ -1,3 +1,9 @@
+# M2 registration release candidate
+
+[390 × 844](docs/design/reviews/m2/home-390.png) · [360 × 800](docs/design/reviews/m2/home-360.png) · [Canonical A1](docs/design/references/01-matchday-a1.png).
+
+Both home captures use approved test accounts and persisted PostgreSQL data in a local browser environment. The prepared match has a proposed time, 21 confirmed participants and one waiting participant. The status, count and queue reflect the database while retaining the approved A1 hero, full-width white surface and Option D action. Review this candidate before releasing it to real players.
+
 # Matchday A1 · Option D
 
 Each comparison shows the previous home, revised home and registration sheet with three guests. Chrome used 100% zoom, DPR 1 and the booked fixture.

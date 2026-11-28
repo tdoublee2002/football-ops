@@ -8,13 +8,13 @@ export type Member = {
   role: "ADMIN" | "PLAYER";
   is_avatar: boolean;
 };
-export async function memberApi(path: string, body?: object) {
+export async function memberApi(path: string, body?: object, method = body ? "PATCH" : "GET") {
   const { data } = await (await authClient()).auth.getSession();
   if (!data.session) return new Response(null, { status: 401 });
   // FastAPI independently verifies this token and reads the current DB permissions.
   try {
     return await fetch(new URL("/api/v1/" + path, process.env.NEXT_PUBLIC_API_URL), {
-      method: body ? "PATCH" : "GET",
+      method,
       cache: "no-store",
       signal: AbortSignal.timeout(8000),
       redirect: "error",

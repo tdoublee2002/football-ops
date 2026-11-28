@@ -9,6 +9,12 @@ All times in this document are Asia/Bangkok (UTC+7). `Wednesday review` is 22:00
 - Select primarily by suitable duration. Equally suitable slots: show alternatives to Admin, do not arbitrarily book multiple slots.
 - Availability is a candidate, not a reservation. Human confirms with the venue. Store actual booking separately from candidate.
 
+### Player registration
+
+An approved member submits their entire desired party, including guest-only parties. Omission withdraws just that entry. Names may match. Keep active identities and ordering when editing. Rejoining after withdrawal creates a new entry. Registration and withdrawal close exactly at the authoritative kickoff. Open unconfirmed sessions use the proposed kickoff; confirmed bookings use the confirmed kickoff. A missing kickoff or closed state blocks changes. Admins have no roster override in M2.
+
+Under the session lock, withdrawals free places first. Fill vacancies from the oldest eligible waiting entries before newcomers. A new party enters in self-then-submitted-guest order. Only confirmed people count towards the booking headcount.
+
 ### Duration decision matrix
 Available contiguous time | 2 teams | 3 teams
 ---|---|---

@@ -1,0 +1,101 @@
+.membership.operations section {
+  background: #f4f6fa;
+  padding: 20px 16px max(100px, env(safe-area-inset-bottom));
+}
+.operations h2,
+.operations h3 {
+  font-size: 18px;
+  font-weight: 700;
+}
+.op-card,
+.op-stats article,
+.op-choice {
+  background: white;
+  border-radius: 20px;
+  padding: 16px;
+  box-shadow: 0 2px 10px #1822300a;
+  overflow-wrap: anywhere;
+}
+.operations b,
+.op-stats strong {
+  display: block;
+}
+.operations b.requested,
+.operations .op-choice b {
+  color: var(--brand);
+}
+.op-stats {
+  display: flex;
+  gap: 8px;
+}
+.op-stats article {
+  flex: 1;
+  font-size: 14px;
+}
+.op-stats strong {
+  font-size: 26px;
+}
+.operations label.op-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.op-choice:has(:checked) {
+  outline: 2px solid var(--brand);
+}
+.operations input[type="radio"] {
+  min-height: 20px;
+  accent-color: var(--brand);
+}
+.operations summary {
+  cursor: pointer;
+  padding-block: 10px;
+  font-weight: 700;
+}
+.operations button:disabled {
+  opacity: 0.5;
+}
+.operations .op-card form {
+  margin-top: 12px;
+}
+
+.operations .op-card {
+  color: var(--ink);
+}
+.operations .op-card > small {
+  display: inline-block;
+  border-radius: 16px;
+  background: #eef2ff;
+  color: var(--brand);
+  padding: 3px 10px;
+  margin-bottom: 6px;
+}
+.operations .op-card > p {
+  margin-top: 8px;
+}
+.operations .op-card p b {
+  font-size: 18px;
+}
+.operations .call-brief {
+  margin-top: 16px;
+  background: #f4f6fa;
+  border-radius: 14px;
+  padding: 12px;
+}
+.operations .op-outcome {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 8px;
+}
+.operations .op-outcome input {
+  min-height: 20px;
+}
+.operations .dock {
+  position: fixed;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  margin: 0;
+}

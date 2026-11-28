@@ -80,4 +80,4 @@ Expect one returned UUID and `UPDATE 1`. Zero rows means no change. Check the UU
 
 ## Project Status
 
-M1 implements identity and membership. The approved-member Matchday roster remains a local fixture until M2.
+M1 implements identity and membership. M2 stores Matchday registration in PostgreSQL. In an isolated database upgraded through 0003_matchday, run backend/ops/prepare-matchday.sql as schema owner to prepare one explicitly proposed game. The seed is separate from migrations. The real release requires a separately reviewed session and authorization.

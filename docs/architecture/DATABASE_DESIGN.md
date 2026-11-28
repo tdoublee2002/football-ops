@@ -19,4 +19,16 @@ Confirmed: nine application tables below, PostgreSQL, UUID identities where appl
 - Confirmed bookings require end > start. Do not overwrite confirmed facts until venue confirmation. Replacement and task outcome atomically update state. Unique active booking partial index is mandatory. Cancellation and replacement must not race.
 - FastAPI provisions on the first authenticated request with INSERT ON CONFLICT DO NOTHING. No unmanaged deletion of auth users with dependent history; determine retention/soft deletion policy. Migration uses dedicated role and avoids auth schema mutation.
 - Job dedup/attempt keys and active task uniqueness must support retries without suppressing legitimate later evaluations. Keep payload/result typed at service layer. Don't store secrets or JWTs in JSON columns.
-- Define index/FK on relevant filters. No payment tables for MVP. Any new table or enum beyond baseline requires approval.
+- Define index/FK on relevant filters. No payment tables for MVP. Changes to the domain-table baseline still require review. The M2 revision metadata below supports the approved stale-update requirement.
+
+## Implemented M2 storage
+
+Revision `0003_matchday` adds football_sessions, participants and the narrow registration_versions table. A unique current flag identifies the manually prepared match independently of the future weekly scheduler. Use confirmed_start when present, otherwise proposed_start on an open, unconfirmed session. Booking workflow tables are deferred.
+
+Active participants with seats 1–21 are confirmed. Unique (session_id, seat) makes a 22nd confirmed place impossible. Active rows without seats are waiting. Sequence-backed queue_order records allocation order, and withdrawals retain the original row. One active self per session and sponsor is enforced by a partial unique index. A session row lock coordinates all seat changes.
+
+registration_versions stores one revision and last request digest per session and sponsor. This survives withdrawal of the entire party, avoids stale writes across tabs and lets different sponsors submit concurrently without falsely invalidating each other's edits.
+
+## M3 migration 0004_booking_tasks
+
+Manual slot alternatives are immutable. One open contact task and one active confirmed booking per session are enforced by partial unique indexes. A task references its requested candidate, prior booking, assignee and result booking. Finalization uses the same session row lock as registration. The transaction replaces or cancels the prior booking, writes the new booking where applicable, updates the M2 Matchday projection, and closes the task. The booking_events view exposes one immutable completion event per completed task with both booking IDs for M5 delivery. Participants are never rewritten. Existing M2 proposed and confirmed slot facts are carried forward during migration.

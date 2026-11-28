@@ -10,9 +10,8 @@ M0 implements `GET /health` and `GET /ready`. M1 implements GET and PATCH /api/v
 | PATCH /api/v1/me | approved | display name |
 | GET /api/v1/sessions/current | approved | current session, proposed and actual booking, counts, own status, allowed actions |
 | GET /api/v1/sessions/{id}/participants | approved | roster & waitlist; minimal personal data |
-| POST /api/v1/sessions/{id}/participants/join | approved | join self, transactionally |
-| POST /api/v1/sessions/{id}/guests | approved | add named guest(s) with sponsor inferred from JWT |
-| POST /api/v1/sessions/{id}/participants/withdraw | approved | own entry and explicitly selected sponsored guests; do not remove others |
+| GET /api/v1/sessions/{id}/my-registration | approved | actor's revision and active participants |
+| PUT /api/v1/sessions/{id}/my-registration | approved | reconcile one complete desired party atomically |
 | GET /api/v1/notifications | approved | current user only |
 | PATCH /api/v1/notifications/{id}/read | recipient | mark read |
 | POST /api/v1/notifications/read-all | approved | mark own notifications read |
@@ -36,8 +35,14 @@ M0 implements `GET /health` and `GET /ready`. M1 implements GET and PATCH /api/v
 | POST /internal/jobs/wednesday-review | scheduler | critical review independently |
 
 ## Payload requirements (proposed)
-- Current session: `{id,status,proposed_slot,confirmed_booking,confirmed_count,waitlist_count,max_players,my_participation,allowed_actions,changed_since?,review_at,cancellation_cutoff_at}`; nullable where unavailable. Never present proposed time as confirmed. Change event old/new details.
-- Join and guest mutations return authoritative participant status and counts; use idempotency token for duplicate POST if needed, with payload consistency check. Withdraw request includes own withdrawal intent plus explicitly chosen sponsored IDs; verify all ownership and do atomic change. No client-provided counts or queue positions.
+- Implemented current session returns null or a coherent snapshot with session facts, effective kickoff, registration_open, confirmed-first roster and the actor's registration. Waiting positions are one-based.
+- PUT accepts `{revision, attending, guests: [{id, name}]}`. Generate each new guest UUID once. Preserve IDs on rename; omit entries to withdraw. The response is the authoritative match snapshot. An exact replay of the most recently accepted request while registration is open returns the current snapshot. A conflicting stale revision gives 409 `stale_registration`. Other 409 details are `registration_closed` and `guest_identifier_unavailable`. An invalid entry rolls back the entire party. Reopen from fresh state before resubmitting a conflicted edit.
 - Task assign/start/result include expected revision/status; server verifies actor/eligibility/current facts. Successful phone booking must include actual confirmed field/time if applicable; cancellation has explicit outcome. If result differs from requested time, policy for accepting it is open; don't silently accept mismatch. Failed outcomes preserve current booking. Retry does not falsely mark success.
 - Internal endpoints use `X-Cron-Secret`, not user auth. Return meaningful status and safe execution ID; distinguish accepted vs completed when async; record actual job result. Don't rely solely on cron SQL status. Constant-time compare, reject missing/empty config, no secret in logs. Define retry/idempotency strategy before activation.
 - Share text may be rendered client-side from current authorized data and current app URL; no need for Messenger API.
+
+## Implemented M3 manual booking API
+
+Under /api/v1/booking, GET /current returns the current session, booking and tasks. Admins receive all tasks, future candidate alternatives, possible assignees and the pending-member count. Approved avatars receive their assignments. A player is forbidden. A null result means no current session.
+
+Admin POST /{sid}/candidates adds an operator-observed slot (Bangkok local time is converted to a timezone-aware instant by the form). POST /{sid}/tasks selects a candidate and creates contact work against the expected prior booking ID. An explicit null candidate requests cancellation of an existing booking. POST /{sid}/tasks/{tid} accepts assign, start, unreachable, failed or confirmed with an expected revision. Only an admin assigns and only the currently eligible assignee starts or reports. A confirmed response attests to the exact displayed slot, or to cancellation. For a different field/time, the assignee must separately confirm release of the old booking. A mismatch is left for human review. Refresh after a conflict. The earlier endpoint inventory is a design sketch.

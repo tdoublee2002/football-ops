@@ -9,7 +9,9 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
+from app.bookings import router as bookings_router
 from app.config import Settings, postgres_url
+from app.matchday import router as matchday_router
 from app.membership import router
 
 
@@ -44,10 +46,12 @@ def create_app(settings: Settings) -> FastAPI:
         else None
     )
     api.include_router(router)
+    api.include_router(matchday_router)
+    api.include_router(bookings_router)
     api.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_allowed_origins,
-        allow_methods=["GET", "POST", "PATCH", "DELETE"],
+        allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
         allow_headers=["Authorization", "Content-Type"],
     )
 
