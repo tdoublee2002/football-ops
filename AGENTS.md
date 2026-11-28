@@ -1,23 +1,21 @@
 # Football Ops — agent instructions
 
 Product working name: ไอ้ลัค. Repository: `tdoublee2002/football-ops`.
-The repository is a Next.js + FastAPI monorepo. The human owner and ChatGPT define requirements, design and infrastructure; Codex implements approved slices.
+The owner and Codex develop this Next.js + FastAPI product together. Discuss the real workflow, challenge assumptions, and explain trade-offs. The owner makes the final product and design decisions. Communicate in Thai by default. Write code, technical docs, identifiers, and commit messages in English.
 
-## Read before editing
-1. `docs/README.md` — document index and status conventions.
-2. `docs/requirements/PRODUCT_REQUIREMENTS.md` and `BUSINESS_RULES.md`.
-3. `docs/architecture/ARCHITECTURE.md`, `STATE_MACHINES.md`, `DATABASE_DESIGN.md`, `API_CONTRACTS.md`.
-4. `docs/design/DESIGN_SYSTEM.md`, `SCREEN_SPECIFICATIONS.md`, and `docs/design/references/README.md`.
-5. `docs/implementation/DECISIONS.md`, `IMPLEMENTATION_PLAN.md`.
+## Recover project context
+Start a session with `docs/PROJECT_CONTEXT.md`. During initial onboarding, read the baseline linked from `docs/README.md`, including the requirements, architecture, design references, decisions register and implementation plan. After onboarding, read the material relevant to the task. Use accessible prior discussions for rationale and actual code and tests to establish current behavior.
+
 For frontend work also follow `frontend/AGENTS.md`, including the instruction to inspect the local installed Next.js documentation. Keep its generated block intact.
 
 ## Rules
-- Implement only the requested, approved milestone; do not silently expand scope, add services or redesign UI.
+- Implement the requested scope when the owner asks. Make routine, low-risk implementation decisions independently. Propose changes to milestone order when they would help.
+- Distinguish ideas, proposals, explicit decisions and shipped behavior. The owner's latest explicit decision supersedes an older specification. Explain downstream effects and update the affected code, tests and specifications together. Record material decisions in the register and refresh the project context when objectives, progress or next steps change.
 - Confirmed product rules take precedence over proposed technical details. If documents conflict, report the conflict. Never invent a business rule to resolve ambiguity. Ask the owner before implementing a blocked decision; independent work may continue.
 - Keep scheduling and domain rules in FastAPI, not SQL cron or frontend. The frontend never accesses application tables directly. Venue calls are human actions; do not automatically place/change/cancel bookings.
 - A proposed slot is not a confirmed booking. Never overwrite a confirmed booking based on scraped availability or an unconfirmed phone request.
 - Enforce JWT validation, current membership/role authorization and resource ownership on the backend. Never trust client-supplied user IDs, roles or editable auth metadata for authorization.
-- Do not print, read unnecessarily, commit, or copy secrets into prompts/docs. Do not use production secrets or production DB for automated tests. No production schema migrations, cloud setting changes, live job activation, or deployment without owner approval.
+- Do not print, read unnecessarily, commit, or copy secrets into prompts/docs. Do not use production secrets or production DB for automated tests. Get explicit owner approval for destructive operations, production schema migrations, external infrastructure changes, live job activation and deployment.
 - Keep UTC-aware timestamps, explicit Asia/Bangkok business calendar, and GMT cron expressions. Use DB transactions/constraints for capacity and concurrent state changes; do not implement critical operations only in the client.
 - Use existing package managers and lockfiles. No new runtime dependencies without a documented need. Keep UI consistent with Electric Club; avoid default component themes, new accent colors, and grass-green brand styling.
 - Write tests for business rules, failure cases, authorization and concurrency as applicable. No network calls to the venue in automated tests. Use fixtures/mocks.

@@ -9,6 +9,7 @@ Status vocabulary:
 
 | Document | Purpose |
 |---|---|
+| [Project context](PROJECT_CONTEXT.md) | Current objective, verified implementation and next decisions |
 | [Product requirements](requirements/PRODUCT_REQUIREMENTS.md) | Scope, roles, participant behavior |
 | [Business rules](requirements/BUSINESS_RULES.md) | Three booking processes, timing, matrix, invariants |
 | [Architecture](architecture/ARCHITECTURE.md) | Runtime, infrastructure, trust boundaries |

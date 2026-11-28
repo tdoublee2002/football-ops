@@ -25,7 +25,7 @@ dev-fe:
 	cd frontend && pnpm dev
 
 dev-be:
-	cd backend && uv run uvicorn app.main:app --reload --port 8000
+	cd backend && uv run uvicorn app.main:app --env-file .env --reload --port 8000
 
 lint:
 	cd frontend && pnpm lint
@@ -51,3 +51,6 @@ build:
 	cd frontend && pnpm build
 
 check: lint format-check typecheck test build
+.PHONY: test-postgres
+test-postgres:
+	./scripts/test-postgres.sh

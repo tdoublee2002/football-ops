@@ -1,10 +1,10 @@
 # Decisions register — review before implementation
 
 ## Confirmed
-- Monorepo football-ops; app name ไอ้ลัค temporary; Next.js + FastAPI + Supabase + Railway + Vercel; no gateway/microservices/queue in MVP. Codex implements, owner controls setup/design/decisions.
+- Monorepo football-ops; app name ไอ้ลัค temporary; Next.js + FastAPI + Supabase + Railway + Vercel; no gateway/microservices/queue in MVP. Owner and Codex collaborate on requirements, design and implementation. The owner makes final decisions. Confirmed changes update the living specifications.
 - Facebook only, admin approval; avatar human assigned by admin; role PLAYER/ADMIN + is_avatar. Guests sponsor-owned; 21 cap, FIFO; selective guest withdrawal.
 - Pre-booking, post-booking, Wednesday independent review; threshold 12, target durations 1.5h/2.5h; before Wed22 three-team rule, late count rule; midnight venue cutoff; equal candidates shown; failed change preserves confirmed booking; notify slot change without forced re-registration; no “Happy Case” in UI.
-- Electric Club/A1, vivid #345BFA, LINE Seed Sans, glass-inspired navigation, layered white panel, friendly premium, no grass-green brand. Payments deferred.
+- Electric Club/A1, vivid #345BFA, LINE Seed Sans, glass-inspired navigation, full-width solid white panel, solid CTA and avatars, glass limited to the A1 navigation and notification button, friendly premium, no grass-green brand. Payments deferred.
 - Scheduler Supabase Cron GMT, backend Asia/Bangkok; four proposed jobs not activated. In-app all, push Admin/Avatar, manual Messenger share.
 
 ## Proposed implementation details (review in relevant slice)
@@ -18,10 +18,10 @@ O1 — Week identity and rollover: Sunday 09:00 initialization vs Sunday fallbac
 O2 — Venue: validate permission to poll, allowed increments, request rate, candidate TTL/revalidation, venue contact workflow, replacement release confirmation and fees after cutoff. Before automated polling/real booking operations.
 O3 — Booking review: persist/reset keep decision after headcount/slot changes; exact escalation timing and late cancellation handling; mismatch between requested and confirmed actual slot; handling in-progress obsolete task. Before task/review automation.
 O4 — Registration: cutoff/open rules at start/end and after session closes, rejoin and history policy, eligibility for adding guests when sponsor has not joined, admin override permissions. Resolve before related behavior. Do not interpret mockup as deciding these cases.
-O5 — First Admin bootstrap and last-admin protection; auth provisioning method, account deletion/retention, Meta publishing/tester restrictions. Before accepting real users.
+O5 — First admin is a manual verified-UUID bootstrap. FastAPI provisions on first authenticated access and serializes administrative edits to protect the last approved admin. Still open: account deletion/retention and Meta publishing/tester restrictions. Before accepting real users.
 O6 — Final DB column/enum/API contracts review, runtime DB role/grants/RLS, integration test DB isolated from production, migrations release plan. Before applying production migrations.
 O7 — Push: retention/retry/invalid endpoint cleanup, shared devices, opt-in role changes, actual iOS PWA behavior; verify VAPID format compatibility with installed pywebpush, no key rotation without plan.
 O8 — Operational readiness: DB connection from Railway, production build runtime evidence, logging, backup/restore, missed critical job recovery, no live cron until tests and venue approval. Verify cloud state without exposing secrets.
-O9 — UI details not yet tested: actual licensed fonts, contrast, safe areas and web glass fidelity. Sample names/data placeholders only.
+O9 — UI details not yet tested: contrast, safe areas and web glass fidelity on real devices. The official LINE Seed TH/EN webfonts are integrated and verified in Chrome. Sample names/data placeholders only.
 
 This handoff reconstructs available discussion context; not a verbatim transcript. Missing field-level or edge-case decisions remain proposals/open, not silently asserted as approved. Owner reviews and updates register before Codex implements blocked decisions.

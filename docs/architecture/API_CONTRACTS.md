@@ -1,11 +1,11 @@
 # API contracts — proposal for review
 
-Only `GET /health` exists today. The following endpoint inventory is a proposed contract, not an implemented API or confirmed exact paths (except existing health and previously proposed internal paths). Finalize request/response schemas per milestone before coding. Use OpenAPI generated TS types. IDs UUID, timestamps ISO 8601 with offset; dates `YYYY-MM-DD`; error body stable machine code and user-friendly message. Use bearer Supabase access token for user routes; never accept actor ID from body. Authorize resource ownership and role. `401` invalid auth; `403` authenticated but insufficient permission; `404` missing/inaccessible as appropriate; `409` stale state/duplicate conflict; `422` validation; don't leak private data.
+M0 implements `GET /health` and `GET /ready`. M1 implements GET and PATCH /api/v1/me, GET /api/v1/admin/members and PATCH /api/v1/admin/members/{id}. Member responses carry id, display_name, membership_status, role and is_avatar. Edits to the last approved admin that would remove that privilege return 409. The following endpoint inventory is a proposed contract, not an implemented API or confirmed exact paths (except existing health and previously proposed internal paths). Finalize request/response schemas per milestone before coding. Use OpenAPI generated TS types. IDs UUID, timestamps ISO 8601 with offset; dates `YYYY-MM-DD`; error body stable machine code and user-friendly message. Use bearer Supabase access token for user routes; never accept actor ID from body. Authorize resource ownership and role. `401` invalid auth; `403` authenticated but insufficient permission; `404` missing/inaccessible as appropriate; `409` stale state/duplicate conflict; `422` validation; don't leak private data.
 
 | Method/path | Actor | Purpose |
 |---|---|---|
 | GET /health | public | existing liveness; no secrets |
-| GET /ready | internal/limited public (proposed) | DB readiness, generic response only |
+| GET /ready | public | 200 when the runtime connection executes SELECT 1, otherwise 503 with generic detail |
 | GET /api/v1/me | authenticated | provision/read own membership; pending access only to permitted own status |
 | PATCH /api/v1/me | approved | display name |
 | GET /api/v1/sessions/current | approved | current session, proposed and actual booking, counts, own status, allowed actions |

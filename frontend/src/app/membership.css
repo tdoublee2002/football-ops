@@ -1,0 +1,251 @@
+.membership {
+  margin: auto;
+  max-width: 480px;
+  min-height: 100svh;
+  background: var(--brand);
+  display: flex;
+  flex-direction: column;
+  color: white;
+}
+.membership header {
+  padding: 32px 24px 52px;
+  font-size: var(--text-wordmark);
+  font-weight: 700;
+}
+.membership section {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 20px;
+  padding: 32px 24px max(24px, env(safe-area-inset-bottom));
+  background: white;
+  color: var(--ink);
+  border-radius: 32px 32px 0 0;
+}
+.membership h1 {
+  font-size: var(--text-h1);
+  font-weight: 700;
+}
+.membership form,
+.membership label {
+  display: grid;
+  gap: 8px;
+}
+.membership form {
+  padding-block: 8px;
+}
+.membership small {
+  overflow-wrap: anywhere;
+  color: var(--muted);
+}
+.membership label:has(input[type="checkbox"]) {
+  display: block;
+}
+.membership input:not([type="checkbox"]),
+.membership select {
+  padding: 8px;
+  border: 1px solid #8994a4;
+  border-radius: 8px;
+  min-height: 44px;
+}
+.membership button {
+  border-radius: 24px;
+  min-height: 48px;
+  background: var(--brand);
+  color: white;
+  font-weight: 700;
+}
+.membership a,
+.membership .secondary {
+  color: var(--brand);
+}
+.membership .secondary {
+  background: #eef2ff;
+}
+.membership header {
+  padding: max(20px, env(safe-area-inset-top)) 24px 24px;
+}
+.member-top,
+.member-line,
+.review-actions,
+.linked {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.member-top {
+  justify-content: space-between;
+}
+.member-top span {
+  font-size: 13px;
+  border: 1px solid #ffffff60;
+  border-radius: 24px;
+  padding: 4px 12px;
+}
+.membership section {
+  gap: 16px;
+}
+.membership header small {
+  display: block;
+  margin-top: 16px;
+  color: #e2eaff;
+  font-size: 14px;
+  font-weight: 400;
+}
+.membership h1 {
+  line-height: 1.4;
+}
+.membership-login header {
+  min-height: clamp(264px, 96vw, 428px);
+  display: flex;
+  flex-direction: column;
+  background: url("/matchday/pitch.svg") right top / 50% auto no-repeat;
+}
+.welcome {
+  margin-block: auto;
+  font-size: clamp(30px, 9.3vw, 40px);
+  line-height: 1.2;
+}
+.welcome p {
+  font-size: 14px;
+  font-weight: 400;
+  margin-top: 12px;
+}
+.membership-login section p,
+.membership-status section p {
+  color: var(--muted);
+}
+.membership-login section small,
+.membership-status section {
+  text-align: center;
+}
+.membership-login form button {
+  background: #176be0;
+}
+.membership-status header {
+  min-height: clamp(210px, 67vw, 285px);
+  display: flex;
+  flex-direction: column;
+}
+.shield {
+  margin: auto auto 0;
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  background: #ffffff20;
+  border: 1px solid #ffffff80;
+}
+.status-label {
+  align-self: center;
+  border-radius: 24px;
+  background: #fff1da;
+  color: #824900;
+  font-size: 14px;
+  padding: 8px 20px;
+}
+.status-label::before {
+  content: "•";
+  margin-right: 8px;
+}
+.membership-status section p {
+  max-width: 27ch;
+  align-self: center;
+}
+.membership-status form,
+.membership-profile form,
+.membership-members form {
+  padding-block: 0;
+}
+.membership-status form:first-of-type button {
+  background: transparent;
+}
+.initial {
+  border-radius: 50%;
+  background: #cfddff;
+  color: var(--brand);
+  width: 40px;
+  height: 40px;
+  display: inline-grid;
+  place-items: center;
+  font-weight: 700;
+  flex: none;
+}
+.profile-identity {
+  text-align: center;
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+}
+.profile-identity .initial {
+  height: 72px;
+  width: 72px;
+  font-size: 30px;
+}
+.profile-identity strong {
+  font-size: 22px;
+}
+.membership .linked {
+  margin: 12px 0;
+  border-block: 1px solid #e4e8f0;
+  padding: 14px 0;
+}
+.linked svg {
+  color: var(--brand);
+}
+.membership .dock {
+  margin: 16px auto 0;
+}
+.membership-members section {
+  background: #f4f6fa;
+  gap: 12px;
+}
+.membership h2 {
+  font-size: 18px;
+  font-weight: 700;
+}
+.membership .request-card,
+.member-list {
+  background: white;
+  border-radius: 20px;
+  box-shadow: 0 2px 10px #18202d0a;
+}
+.membership .request-card {
+  padding: 16px;
+  gap: 16px;
+}
+.member-line {
+  min-height: 48px;
+  overflow-wrap: anywhere;
+}
+.member-line small {
+  display: block;
+}
+.review-actions button {
+  flex: 1;
+}
+.review-actions button:last-child {
+  flex: 1.5;
+}
+.member-list {
+  padding: 0 12px;
+}
+.member-list details + details {
+  border-top: 1px solid #e4e8f0;
+}
+.member-list summary {
+  cursor: pointer;
+  list-style: none;
+  padding-block: 10px;
+}
+.member-list summary::-webkit-details-marker {
+  display: none;
+}
+.member-list summary small {
+  margin-left: auto;
+}
+.member-list details form {
+  padding: 0 4px 16px;
+}
