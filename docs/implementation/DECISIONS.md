@@ -32,3 +32,7 @@ This handoff reconstructs available discussion context; not a verbatim transcrip
 | D02 | Self-service requires an open session and a valid future kickoff. Confirmed kickoff takes precedence over proposed kickoff. Close exactly at kickoff. Wednesday review and the venue deadline do not affect registration. |
 | D03 | Keep active participant IDs and queue positions through edits. Withdrawal preserves history. Rejoining creates a fresh entry at the back of the queue. |
 | D04 | Defer administrative roster overrides. Approved admins register under the same rules as players. |
+
+## Manual registration opening
+
+The owner approved a self-service opening action on Admin Booking for the first real match. Admins enter a field, date and times, and explicitly distinguish a proposed schedule from a venue-confirmed booking. A proposed slot can accept registrations immediately. Actual confirmation is attributable to the Admin who received it. Preserve the roster through confirmation. The manual workflow uses the existing weekly session calendar, membership permissions, booking records and notification events.

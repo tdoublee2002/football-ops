@@ -276,3 +276,70 @@ test("unsupported push still permits ordinary navigation and installation help",
   } else await expect(page.getByRole("button", { name: "ติดตั้งแอป" })).toBeVisible();
   await expect(page.getByRole("link", { name: "การแจ้งเตือน" })).toBeVisible();
 });
+
+test("admin opens first match and approves a member who joins the shared roster", async ({
+  page,
+  context,
+  browser,
+}) => {
+  sql(
+    "TRUNCATE football_ops.football_sessions CASCADE;UPDATE football_ops.users SET membership_status='PENDING' WHERE role='PLAYER'",
+  );
+  await context.addCookies([
+    { name: "fixture_persona", value: "admin", url: "http://127.0.0.1:4822" },
+  ]);
+  await page.goto("/");
+  await page.getByRole("button", { name: "เข้าสู่ระบบด้วย Facebook" }).click();
+  await page.getByRole("link", { name: "จองสนาม", exact: true }).click();
+  await expect(page.getByText("ยังไม่มีนัดเตะ")).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({ path: test.info().outputPath("open-registration-empty-390.png") });
+  await page.locator("summary").filter({ hasText: "เปิดนัดให้ลงชื่อ" }).click();
+  const date = new Date();
+  date.setUTCDate(date.getUTCDate() + 7 + (6 - date.getUTCDay()));
+  await page.getByLabel("วันเตะ").fill(date.toISOString().slice(0, 10));
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    ).toBeTruthy();
+    await page.screenshot({
+      path: test.info().outputPath("open-registration-" + width + ".png"),
+      animations: "disabled",
+    });
+  }
+  await page.getByRole("button", { name: "ยืนยันเปิดรับลงชื่อ" }).click();
+  await expect(page.getByText("เวลาที่เสนอ · ยังไม่ยืนยันสนาม")).toBeVisible();
+  const match = page.url();
+  const player = await browser.newContext();
+  try {
+    await player.addCookies([
+      { name: "fixture_persona", value: "player", url: "http://127.0.0.1:4822" },
+    ]);
+    const friend = await player.newPage();
+    await friend.goto(match);
+    await friend.getByRole("button", { name: "เข้าสู่ระบบด้วย Facebook" }).click();
+    await expect(friend.getByRole("heading", { name: "รออนุมัติสมาชิก" })).toBeVisible();
+    await page.getByRole("link", { name: "สมาชิก", exact: true }).click();
+    await page.getByRole("button", { name: "อนุมัติสมาชิก", exact: true }).click();
+    await friend.goto(match);
+    await friend.getByRole("button", { name: "ลงชื่อเตะบอล", exact: true }).click();
+    await friend.getByRole("button", { name: "ยืนยันการลงชื่อ 1 คน" }).click();
+    await expect(friend.locator(".count")).toHaveText("1/21");
+    await page.goto(match);
+    await expect(page.locator(".count")).toHaveText("1/21");
+    await page.getByRole("link", { name: "จองสนาม", exact: true }).click();
+    await page.locator("summary").filter({ hasText: "บันทึกผลยืนยันจากสนาม" }).click();
+    await page.getByRole("button", { name: "สนามยืนยันช่วงเวลานี้แล้ว" }).click();
+    await friend.reload();
+    await expect(friend.getByText("จองสนามแล้ว", { exact: true })).toBeVisible();
+    await friend.getByRole("button", { name: "จัดการการลงชื่อ" }).click();
+    await friend.getByRole("button", { name: /ลงชื่อให้ตัวเอง/ }).click();
+    await friend.getByRole("button", { name: "ยืนยันการเปลี่ยนแปลง" }).click();
+    await expect(friend.locator(".count")).toHaveText("0/21");
+    await page.goto(match);
+    await expect(page.locator(".count")).toHaveText("0/21");
+  } finally {
+    await player.close();
+  }
+});

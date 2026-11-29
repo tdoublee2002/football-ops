@@ -1,5 +1,6 @@
 """Manual booking operations. The session lock also serializes Matchday registration."""
 
+from datetime import timedelta
 from typing import Literal
 from uuid import UUID
 
@@ -22,7 +23,7 @@ from app.automation import (
     timestamp,
 )
 from app.booking_rules import Slot as RuleSlot
-from app.booking_rules import eligible_kickoff
+from app.booking_rules import deadlines, eligible_kickoff, local
 from app.matchday import session_scope
 from app.membership import DB, Actor, find_member, require_admin
 
@@ -110,6 +111,179 @@ async def candidate(conn, sid, cid):
     return records[0]
 
 
+class Opening(Slot):
+    booking_status: Literal["proposed", "confirmed"]
+
+
+def finished(session, now):
+    kickoff = session["confirmed_start"] or session["proposed_start"]
+    return session["status"] in ("COMPLETED", "CANCELLED") or bool(
+        kickoff
+        and session["duration_minutes"]
+        and kickoff + timedelta(minutes=session["duration_minutes"]) <= now
+    )
+
+
+async def store_confirmed_booking(conn, sid, slot):
+    bid = await conn.scalar(
+        text("""INSERT INTO football_ops.field_bookings(session_id,field,start_at,minutes,status)
+        VALUES(:sid,:field,:start_at,:minutes,'CONFIRMED') RETURNING id"""),
+        dict(slot, sid=sid),
+    )
+    await change(
+        conn,
+        """UPDATE football_ops.football_sessions SET status='BOOKED',
+        field=:field,confirmed_start=:start_at,duration_minutes=:minutes WHERE id=:sid""",
+        sid=sid,
+        **slot,
+    )
+    return bid
+
+
+async def record_first_confirmation(conn, sid, cid, slot, actor_id, now):
+    bid = await store_confirmed_booking(conn, sid, slot)
+    tid = await conn.scalar(
+        text("""INSERT INTO football_ops.booking_tasks
+        (session_id,kind,candidate_id,assignee,status,result_booking,finished_at)
+        VALUES(:sid,'BOOK',:cid,:actor,'COMPLETED',:bid,:now) RETURNING id"""),
+        dict(sid=sid, cid=cid, actor=actor_id, bid=bid, now=now),
+    )
+    await event(
+        conn,
+        sid,
+        "actual:" + str(tid),
+        "booking_changed",
+        "members",
+        now,
+        {"previous": None, "new": slot},
+        tid=tid,
+    )
+
+
+@router.post("/open-registration")
+async def open_registration(body: Opening, actor: Actor, db: DB, request: Request):
+    state = request.app.state
+    async with db.begin() as conn:
+        # Use the weekly rollover lock even when there is no current session to lock.
+        await conn.execute(text("SELECT pg_advisory_xact_lock(46001,4)"))
+        await conn.execute(
+            text("SELECT id FROM football_ops.users WHERE id=:id FOR SHARE"), {"id": actor.id}
+        )
+        require_admin(await find_member(conn, actor.id))
+        now = timestamp(state)
+        slot = RuleSlot(body.field, body.start_at, body.minutes)
+        day = local(slot.start).date()
+        week = day - timedelta(days=(day.weekday() - 5) % 7)
+        if not eligible_kickoff(slot, week, now, state.settings.lead_minutes):
+            raise HTTPException(422, "Choose a future weekend slot within 12:00–18:00 Bangkok")
+        sessions = await rows(
+            conn,
+            """SELECT * FROM football_ops.football_sessions
+            WHERE current_match OR week_key=:week ORDER BY id FOR UPDATE""",
+            week=week,
+        )
+        current = next((s for s in sessions if s["current_match"]), None)
+        target = next((s for s in sessions if s["week_key"] == week), None)
+        if target and target["status"] != "SEARCHING":
+            raise HTTPException(409, "This week already has a session")
+        if current and (not target or current["id"] != target["id"]):
+            if not finished(current, now):
+                raise HTTPException(409, "Another session is current")
+            await change(
+                conn,
+                "UPDATE football_ops.football_sessions SET current_match=false WHERE id=:id",
+                id=current["id"],
+            )
+        if target:
+            sid = target["id"]
+            if await conn.scalar(
+                text("""SELECT EXISTS(SELECT FROM football_ops.booking_tasks
+                WHERE session_id=:sid AND status IN ('PENDING_ASSIGNMENT','ASSIGNED','IN_PROGRESS'))
+                """),
+                {"sid": sid},
+            ):
+                raise HTTPException(409, "Contact task already open")
+            await change(
+                conn,
+                "UPDATE football_ops.football_sessions SET current_match=true WHERE id=:sid",
+                sid=sid,
+            )
+        else:
+            sid = await conn.scalar(
+                text("""INSERT INTO football_ops.football_sessions
+                (week_key,current_match,status,venue,field)
+                VALUES(:week,true,'SEARCHING','Polo Football Park','') RETURNING id"""),
+                {"week": week},
+            )
+        cid = await save_slot(conn, sid, slot)
+        if body.booking_status == "confirmed":
+            # Capture the pre-opening facts if this week's Wednesday cutoff has passed.
+            if now >= deadlines(week)[0]:
+                await on_facts(conn, sid, state)
+            await record_first_confirmation(
+                conn, sid, cid, body.model_dump(exclude={"booking_status"}), actor.id, now
+            )
+        else:
+            await opened(conn, sid, cid, slot, now)
+        await event(
+            conn,
+            sid,
+            "manual-opening",
+            "manual_opening",
+            "admin",
+            now,
+            {"actor": str(actor.id), "candidate": str(cid)},
+        )
+        await on_facts(conn, sid, state)
+        return {"id": sid}
+
+
+async def manual_proposal(conn, session):
+    if session["status"] != "REGISTRATION_OPEN":
+        return None
+    return await conn.scalar(
+        text("""SELECT c.id FROM football_ops.automation_events e
+        JOIN football_ops.booking_candidates c ON c.session_id=e.session_id
+          AND c.id::text=e.details->>'candidate'
+        WHERE e.session_id=:sid AND e.event_key='manual-opening'
+          AND c.start_at=:start AND c.field=:field AND c.minutes=:minutes"""),
+        dict(
+            sid=session["id"],
+            start=session["proposed_start"],
+            field=session["field"],
+            minutes=session["duration_minutes"],
+        ),
+    )
+
+
+@router.post("/{sid}/confirm-proposal/{cid}")
+async def confirm_proposal(sid: UUID, cid: UUID, actor: Actor, db: DB, request: Request):
+    state = request.app.state
+    async with session_scope(db, actor, state, sid, write=True) as (conn, session):
+        require_admin(await find_member(conn, actor.id))
+        if cid != await manual_proposal(conn, session) or await actual(conn, sid):
+            raise HTTPException(409, "Proposal changed")
+        slot = await candidate(conn, sid, cid)
+        if slot is None:
+            raise HTTPException(409, "Proposal unavailable")
+        now = timestamp(state)
+        check_open(session, now, slot)
+        await review_before_mutation(conn, session, state)
+        active = await conn.scalar(
+            text("""SELECT EXISTS(SELECT FROM football_ops.booking_tasks
+            WHERE session_id=:sid AND status IN ('PENDING_ASSIGNMENT','ASSIGNED','IN_PROGRESS'))
+            """),
+            {"sid": sid},
+        )
+        if active:
+            raise HTTPException(409, "Record the result through the active contact task")
+        await record_first_confirmation(
+            conn, sid, cid, {k: slot[k] for k in ("field", "start_at", "minutes")}, actor.id, now
+        )
+        await on_facts(conn, sid, state)
+        return {"id": sid}
+
+
 @router.get("/current")
 async def workspace(actor: Actor, db: DB, request: Request, sid: UUID | None = None):
     async with session_scope(db, actor, request.app.state, sid) as (conn, session):
@@ -135,6 +309,15 @@ async def workspace(actor: Actor, db: DB, request: Request, sid: UUID | None = N
             uid=actor.id,
         )
         return dict(
+            manual_proposal=await manual_proposal(conn, session) if admin else None,
+            can_open=admin
+            and (
+                finished(session, timestamp(request.app.state))
+                or (
+                    session["status"] == "SEARCHING"
+                    and not any(t["status"] in ACTIVE for t in tasks)
+                )
+            ),
             session={k: v for k, v in session.items() if k not in ("critical_booking", "keep_key")},
             weeks=await rows(
                 conn,
@@ -471,18 +654,7 @@ async def advance(sid: UUID, tid: UUID, body: TaskAction, actor: Actor, db: DB, 
                         {"id": prior["id"], "status": "REPLACED" if slot else "CANCELLED"},
                     )
                 if slot:
-                    result = await conn.scalar(
-                        text("""INSERT INTO football_ops.field_bookings
-                        (session_id,field,start_at,minutes,status)
-                        VALUES(:sid,:field,:start_at,:minutes,'CONFIRMED') RETURNING id"""),
-                        dict(slot, sid=sid),
-                    )
-                    await conn.execute(
-                        text("""UPDATE football_ops.football_sessions SET status='BOOKED',
-                        field=:field,confirmed_start=:start_at,duration_minutes=:minutes
-                        WHERE id=:sid"""),
-                        dict(slot, sid=sid),
-                    )
+                    result = await store_confirmed_booking(conn, sid, slot)
                 else:
                     await conn.execute(
                         text("""UPDATE football_ops.football_sessions SET status='CANCELLED',

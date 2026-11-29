@@ -51,3 +51,5 @@ Visual review: [390 × 844](reviews/ego-login/login-390.png), [360 × 800](revie
 ## M5 communication screens
 
 S03 opens personal notifications through the bell, including when there is no current match. A small unread indicator is also announced in the bell label. S04 uses the shared pitch header, an opaque surface and distinct read/unread rows. Selecting an item marks it read and opens its authorized destination. S03 offers a share sheet with selectable text, copy feedback and native sharing where supported. S05 houses installation guidance and the eligible organizer’s per-device push opt-in. The four-item member dock is shared across these screens.
+
+In the Admin Booking empty state, “เปิดนัดให้ลงชื่อ” expands a form for the field, Bangkok date and start/end times, and venue confirmation status. The initial selection is proposed. Success opens the actual Matchday session. A manually proposed slot displays a separate confirmation action for the exact field and times when no contact task is active.

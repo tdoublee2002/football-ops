@@ -47,3 +47,7 @@ M3 checkpoint 2dbc994 was pushed to main and deployed on Railway and Vercel. Pro
 ## M5 local handoff
 
 M4 is accepted locally and preserved at f360649 on codex/m4-before-notifications. The Singapore production database was inspected read-only at 0004_booking_tasks with zero active Cron jobs. Vercel’s production alias reported READY at e9f4c5e. The local M5 migration is 0006_notifications. See [M5 acceptance](implementation/M5_ACCEPTANCE.md) and [operations](implementation/M5_OPERATIONS.md) for test evidence and physical-device gates. The owner subsequently approved the schema migration and code release. Physical-device testing and separate approval remain requirements for activating real delivery and scheduling.
+
+## First real match
+
+Admin Booking now provides the manual registration-opening flow from the empty state. The owner chooses the actual details before opening a real session. An approved member can join a proposed or confirmed future match. The next live check needs an actual friend's Facebook account and the owner's intended match details. Meta access for non-testers, real phone delivery and M6 operational checks remain outstanding.

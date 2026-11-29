@@ -1,4 +1,5 @@
 import BookingSubmit from "./booking-submit";
+import OpenRegistration from "./open-registration";
 import BookingRefresh from "./booking-refresh";
 import Link from "./navigation-link";
 import BottomNavigation from "./bottom-navigation";
@@ -25,6 +26,8 @@ type Task = {
   prior_field: string | null;
 } & Partial<Slot>;
 type Data = {
+  can_open: boolean;
+  manual_proposal: string | null;
   session: {
     id: string;
     venue: string;
@@ -142,6 +145,7 @@ export default async function BookingCenter({
   const choices = data?.candidates.filter((c) => !rec || rec.choices.includes(c.id)) ?? [];
   const sessionQuery = data ? "&sid=" + data.session.id : "";
   const tasks = data?.tasks.filter(active) ?? [];
+  const manualSlot = data?.candidates.find((c) => c.id === data.manual_proposal);
   const hidden = (t?: Task) => (
     <>
       <input type="hidden" name="session" value={data?.session.id} />
@@ -173,7 +177,10 @@ export default async function BookingCenter({
             โหลดข้อมูลงานไม่สำเร็จ <Link href={"/?view=" + view}>ลองอีกครั้ง</Link>
           </p>
         ) : !data ? (
-          <p>ยังไม่มีนัดเตะ</p>
+          <>
+            <p>ยังไม่มีนัดเตะ</p>
+            {admin && view === "booking" && <OpenRegistration />}
+          </>
         ) : (
           <>
             {data.weeks.length > 1 && (
@@ -253,6 +260,7 @@ export default async function BookingCenter({
             )}
             {view === "booking" && (
               <>
+                {data.can_open && <OpenRegistration />}
                 <article className="op-card">
                   <small>เวลาที่สนามยืนยันแล้ว</small>
                   <h2>
@@ -265,6 +273,21 @@ export default async function BookingCenter({
                     {data.actual && " · " + data.actual.field}
                   </p>
                 </article>
+                {manualSlot && !tasks.length && !data.actual && (
+                  <details className="op-card">
+                    <summary>บันทึกผลยืนยันจากสนาม</summary>
+                    <p>
+                      {manualSlot.field} · {when(manualSlot.start_at, manualSlot.minutes)}
+                    </p>
+                    <form action={bookingAction}>
+                      {hidden()}
+                      <input type="hidden" name="candidate" value={manualSlot.id} />
+                      <BookingSubmit name="action" value="confirm-proposal">
+                        สนามยืนยันช่วงเวลานี้แล้ว
+                      </BookingSubmit>
+                    </form>
+                  </details>
+                )}
                 <h2>ช่วงเวลาที่เสนอ</h2>
                 {tasks.length > 0 && (
                   <Link href={"/?view=tasks" + sessionQuery}>มีงานติดต่อสนามอยู่ · ดูงาน →</Link>

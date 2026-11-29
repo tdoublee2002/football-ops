@@ -29,7 +29,13 @@ def keys():
 
 
 @app.get("/auth/v1/authorize")
-def authorize(provider: str, redirect_to: str, code_challenge: str, code_challenge_method: str):
+def authorize(
+    request: Request,
+    provider: str,
+    redirect_to: str,
+    code_challenge: str,
+    code_challenge_method: str,
+):
     global logins
     if (
         provider != "facebook"
@@ -39,7 +45,10 @@ def authorize(provider: str, redirect_to: str, code_challenge: str, code_challen
         raise HTTPException(400)
     logins += 1
     code = uuid4().hex
-    codes[code] = (code_challenge, min(logins, 2))
+    index = {"admin": 1, "player": 2}.get(
+        request.cookies.get("fixture_persona", ""), min(logins, 2)
+    )
+    codes[code] = (code_challenge, index)
     return RedirectResponse(redirect_to + "?code=" + code)
 
 

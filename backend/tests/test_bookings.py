@@ -87,3 +87,53 @@ def test_phone_workflow(game):  # noqa: F811
     act(tid, avatar, 2, "confirmed")
     assert state()["actual"] is None and state()["session"]["status"] == "CANCELLED"
     assert sql.execute("SELECT count(*) FROM football_ops.booking_events").fetchone()[0] == 5
+
+
+def test_admin_opens_registration_and_records_result(game):  # noqa: F811
+    api, sql, (admin, player) = game
+    api.app.state.clock = lambda: datetime(2026, 11, 30, tzinfo=UTC)
+    sql.execute("TRUNCATE football_ops.football_sessions CASCADE")
+    sql.execute("UPDATE football_ops.users SET role='ADMIN' WHERE id=%s", (ADMIN,))
+    sql.execute("UPDATE football_ops.users SET role='PLAYER',is_avatar=true WHERE id=%s", (PLAYER,))
+    data = dict(
+        field="POLO 2", start_at="2026-12-05T13:00:00+07:00", minutes=90, booking_status="proposed"
+    )
+    path = BASE + "/open-registration"
+    assert api.post(path, headers=player, json=data).status_code == 403
+    for invalid in [
+        "2026-12-04T13:00:00+07:00",
+        "2026-12-05T17:30:00+07:00",
+        "2026-11-28T13:00:00+07:00",
+    ]:
+        assert api.post(path, headers=admin, json=data | {"start_at": invalid}).status_code == 422
+    with ThreadPoolExecutor(2) as pool:
+        attempts = list(pool.map(lambda _: api.post(path, headers=admin, json=data), range(2)))
+    assert sorted(r.status_code for r in attempts) == [200, 409]
+    sid = next(r.json()["id"] for r in attempts if r.status_code == 200)
+    current = api.get("/api/v1/sessions/current", headers=player).json()
+    assert (
+        current["id"] == sid and current["registration_open"] and not current["confirmed_booking"]
+    )
+    reg = f"/api/v1/sessions/{sid}/my-registration"
+    roster = api.put(reg, headers=player, json=dict(attending=True, guests=[], revision=0)).json()
+    assert roster["participants"][0]["is_self"]
+    workspace = api.get(BASE + "/current", headers=admin).json()
+    cid = workspace["manual_proposal"]
+    confirm = f"{BASE}/{sid}/confirm-proposal/{cid}"
+    assert api.post(confirm, headers=player).status_code == 403
+    assert api.post(confirm, headers=admin).status_code == 200
+    assert api.post(confirm, headers=admin).status_code == 409
+    assert api.get("/api/v1/sessions/current", headers=player).json()["confirmed_booking"]
+    assert api.get(reg, headers=player).json() == roster["registration"]
+    assert (
+        sql.execute(
+            "SELECT count(*) FROM football_ops.booking_events WHERE session_id=%s", (sid,)
+        ).fetchone()[0]
+        == 1
+    )
+    next_game = data | {"start_at": "2026-12-12T13:00:00+07:00", "booking_status": "confirmed"}
+    assert api.post(path, headers=admin, json=next_game).status_code == 409
+    api.app.state.clock = lambda: datetime(2026, 12, 6, tzinfo=UTC)
+    assert api.post(path, headers=admin, json=next_game).status_code == 200
+    assert api.get("/api/v1/sessions/current", headers=player).json()["confirmed_booking"]
+    assert api.get(reg, headers=player).json() == roster["registration"]
