@@ -55,3 +55,7 @@ Admin Booking now provides the manual registration-opening flow from the empty s
 ## Public privacy and deletion requests
 
 The signed-out login links to `/privacy`. Both `/privacy` and `/data-deletion` are public, static Thai pages. The owner receives deletion requests by email and verifies the requester before any manual action. Configure Meta with the data deletion **instructions URL**. Business verification is owned by the organizer. Public pages alone do not enable Facebook Login for non-testers.
+
+## Username registration
+
+Username/password registration uses the existing Supabase project and membership approval. The owner checks pending applicants through Messenger. Password signup requires a server-only Supabase secret in FastAPI. The contact email is neither a login nor proof of identity. No database migration or email delivery is required. For a forgotten password, the organizer must verify identity independently before arranging a manual reset for the matching Auth UUID.

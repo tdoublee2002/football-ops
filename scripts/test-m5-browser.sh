@@ -22,7 +22,7 @@ CREATE ROLE migrator LOGIN PASSWORD '$password';
 CREATE ROLE api_runtime LOGIN PASSWORD '$password';
 CREATE SCHEMA auth;
 CREATE TABLE auth.users (id uuid PRIMARY KEY);
-INSERT INTO auth.users VALUES ('00000000-0000-4000-8000-000000000001'),('00000000-0000-4000-8000-000000000002');
+INSERT INTO auth.users VALUES ('00000000-0000-4000-8000-000000000001'),('00000000-0000-4000-8000-000000000002'),('00000000-0000-4000-8000-000000000003');
 GRANT USAGE ON SCHEMA auth TO migrator;
 GRANT REFERENCES (id) ON auth.users TO migrator;
 CREATE SCHEMA football_ops AUTHORIZATION migrator;
@@ -31,6 +31,7 @@ SQL
 hostport=$(docker port "$container" 5432/tcp)
 export MIGRATION_DATABASE_URL="postgresql://migrator:$password@$hostport/football_ops_test"
 export DATABASE_URL="postgresql://api_runtime:$password@$hostport/football_ops_test"
+export SUPABASE_SECRET_KEY=sb_secret_fixture
 export SUPABASE_URL=http://127.0.0.1:4822 PUSH_DELIVERY_ENABLED=false
 export NEXT_PUBLIC_SUPABASE_URL="$SUPABASE_URL" NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_fixture
 export NEXT_PUBLIC_API_URL=http://127.0.0.1:4823 NEXT_PUBLIC_SITE_URL=http://127.0.0.1:4821

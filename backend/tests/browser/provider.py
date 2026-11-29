@@ -9,7 +9,7 @@ from uuid import uuid4
 import jwt
 from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import RedirectResponse, Response
+from fastapi.responses import JSONResponse, RedirectResponse, Response
 from jwt.algorithms import ECAlgorithm
 
 app = FastAPI()
@@ -20,6 +20,7 @@ jwk = json.loads(ECAlgorithm.to_jwk(key.public_key())) | {
     "use": "sig",
 }
 codes = {}
+password_users = {}
 logins = 0
 
 
@@ -52,16 +53,45 @@ def authorize(
     return RedirectResponse(redirect_to + "?code=" + code)
 
 
+@app.post("/auth/v1/admin/users")
+async def create_password_user(req: Request):
+    assert req.headers["apikey"] == "sb_secret_fixture"
+    data = await req.json()
+    email = data["email"]
+    assert email.endswith("@players.football-ops.invalid") and data["email_confirm"]
+    if email in password_users:
+        return JSONResponse({"error_code": "email_exists", "code": 422}, status_code=422)
+    password_users[email] = data
+    return {"id": "00000000-0000-4000-8000-000000000003"}
+
+
 @app.post("/auth/v1/token")
 async def exchange(req: Request, grant_type: str):
     body = await req.json()
+    if grant_type == "password":
+        email = body["email"]
+        account = password_users.get(email)
+        if not account or account["password"] != body["password"]:
+            raise HTTPException(400)
+        return session(
+            3,
+            {"provider": "email", **account["app_metadata"]},
+            {
+                "email": email,
+                "amr": [{"method": "password", "timestamp": int(time.time())}],
+                "user_metadata": account["user_metadata"],
+            },
+        )
     challenge, index = codes.pop(body["auth_code"])
     digest = hashlib.sha256(body["code_verifier"].encode()).digest()
     if grant_type != "pkce" or base64.urlsafe_b64encode(digest).decode().rstrip("=") != challenge:
         raise HTTPException(400)
+    return session(index, {"provider": "facebook"}, {})
+
+
+def session(index, app_meta, extra_claims):
     now = int(time.time())
     uid = f"00000000-0000-4000-8000-{index:012}"
-    app_meta = {"provider": "facebook"}
     claims = dict(
         iss="http://127.0.0.1:4822/auth/v1",
         aud="authenticated",
@@ -70,6 +100,7 @@ async def exchange(req: Request, grant_type: str):
         sub=uid,
         role="authenticated",
         app_metadata=app_meta,
+        **extra_claims,
     )
     return dict(
         access_token=jwt.encode(claims, key, algorithm="ES256", headers={"kid": "fixture"}),

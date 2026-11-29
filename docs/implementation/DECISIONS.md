@@ -2,7 +2,7 @@
 
 ## Confirmed
 - Monorepo football-ops; app name ไอ้ลัค temporary; Next.js + FastAPI + Supabase + Railway + Vercel; no gateway/microservices/queue in MVP. Owner and Codex collaborate on requirements, design and implementation. The owner makes final decisions. Confirmed changes update the living specifications.
-- Facebook only, admin approval; avatar human assigned by admin; role PLAYER/ADMIN + is_avatar. Guests sponsor-owned; 21 cap, FIFO; selective guest withdrawal.
+- Username/password or Facebook, admin approval; avatar human assigned by admin; role PLAYER/ADMIN + is_avatar. Guests sponsor-owned; 21 cap, FIFO; selective guest withdrawal.
 - Pre-booking, post-booking, Wednesday independent review; threshold 12, target durations 1.5h/2.5h; before Wed22 three-team rule, late count rule; midnight venue cutoff; equal candidates shown; failed change preserves confirmed booking; notify slot change without forced re-registration; no “Happy Case” in UI.
 - Electric Club/A1, vivid #345BFA, LINE Seed Sans, glass-inspired navigation, full-width solid white panel, solid CTA and avatars, glass limited to the A1 navigation and notification button, friendly premium, no grass-green brand. Payments deferred.
 - Scheduler Supabase Cron GMT, backend Asia/Bangkok; four proposed jobs not activated. In-app all, push Admin/Avatar, manual Messenger share.
@@ -36,3 +36,5 @@ This handoff reconstructs available discussion context; not a verbatim transcrip
 ## Manual registration opening
 
 The owner approved a self-service opening action on Admin Booking for the first real match. Admins enter a field, date and times, and explicitly distinguish a proposed schedule from a venue-confirmed booking. A proposed slot can accept registrations immediately. Actual confirmation is attributable to the Admin who received it. Preserve the roster through confirmation. The manual workflow uses the existing weekly session calendar, membership permissions, booking records and notification events.
+
+The owner approved username/password signup during the Meta restriction. Admin verifies the person in the existing Messenger group. Store contact email separately from the Auth login identifier. Keep Supabase UUIDs as the membership anchor.

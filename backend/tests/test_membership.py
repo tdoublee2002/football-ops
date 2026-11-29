@@ -28,6 +28,22 @@ def test_token_rejections(issuer):
             {"kid": "unknown"},
             {"key": ec.generate_private_key(ec.SECP256R1())},
             {"app_metadata": {"provider": "email"}},
+            {
+                "app_metadata": {"provider": "email"},
+                "user_metadata": {"football_login": "username"},
+                "amr": [{"method": "password"}],
+                "email": "x@players.football-ops.invalid",
+            },
+            {
+                "app_metadata": {"provider": "email", "football_login": "username"},
+                "email": "admin@example.org",
+                "amr": [{"method": "password"}],
+            },
+            {
+                "app_metadata": {"provider": "email", "football_login": "username"},
+                "email": "x@players.football-ops.invalid",
+                "amr": [{"method": "otp"}],
+            },
             {"role": "service_role"},
         )
         for args in cases:

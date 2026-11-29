@@ -4,11 +4,11 @@
 
 | ID | Screen | Main content and actions |
 |---|---|---|
-| S01 | Login | Ego Awakening hero with a cropped football pitch and the two-line headline “Awaken / your ego.” The white surface contains the Facebook sign-in action. |
+| S01 | Login | Ego Awakening hero with a cropped football pitch and the two-line headline “Awaken / your ego.” The white surface offers username/password sign-in, a three-field signup form and the existing Facebook button. |
 | S02 | Membership approval | Pending status and sign out; separate rejected/suspended copy, no access to roster. |
 | S03 | Matchday Home | A1: logo/notification, tilted pitch graphic, Matchday., white overlapping panel, status, date, time, field, count, avatar stack, available spaces, one full-width registration CTA, shared floating member navigation. Show proposed vs confirmed facts explicitly. |
 | S04 | Notifications | Chronological personal notifications; read/unread/empty; click to relevant authorized screen; mark read/all. |
-| S05 | Profile | display name, Facebook-linked identity, membership, role-specific push opt-in/unsubscribe, sign out. |
+| S05 | Profile | display name, membership identity, membership, role-specific push opt-in/unsubscribe, sign out. |
 | S06 | Admin Action Center | confirmed headcount/booking/tasks/membership, urgent actionable item with reason, actual/target, owner, due time. All-clear empty state. |
 | S07 | Booking Management | Actual booking distinct from candidate slots; select equal candidates; review decisions; historical changes/failures; show deadline. |
 | S08 | Task Management | status, type, due, assignee, assign/reassign eligible avatars/admin; pending/in-progress/result, obsolete/failed. |

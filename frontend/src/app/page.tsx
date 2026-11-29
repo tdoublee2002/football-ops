@@ -133,7 +133,7 @@ async function contentFor(
                     <span className="initial">{m.display_name.slice(0, 1)}</span>
                     <div>
                       <strong>{m.display_name}</strong>
-                      <small>สมัครผ่าน Facebook</small>
+                      <small>รอการตรวจสอบจากผู้จัด</small>
                     </div>
                   </div>
                   <input type="hidden" name="id" value={m.id} />
@@ -215,7 +215,7 @@ async function contentFor(
           </label>
           <p className="linked">
             <ShieldCheck size={19} />
-            เชื่อมต่อ Facebook แล้ว
+            ยืนยันสมาชิกแล้ว
           </p>
           <button>บันทึกโปรไฟล์</button>
         </form>

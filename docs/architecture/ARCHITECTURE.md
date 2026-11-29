@@ -6,7 +6,7 @@ Monorepo `football-ops`; `frontend/` Next.js TypeScript PWA on Vercel, `backend/
 ```mermaid
 flowchart TD
   U[Player / Admin / Avatar] --> FE[Next.js PWA / Vercel]
-  FE <--> AUTH[Supabase Auth / Facebook OAuth]
+  FE <--> AUTH[Supabase Auth / Facebook or password]
   FE -->|Bearer Supabase access JWT| BE[FastAPI / Railway]
   BE -->|SQLAlchemy async + Psycopg| DB[(Supabase PostgreSQL)]
   CRON[Supabase pg_cron + pg_net] -->|X-Cron-Secret| BE
@@ -46,3 +46,5 @@ Pure duration, ranking, calendar and action decisions live in booking_rules.py. 
 ## M5 communication path
 
 FastAPI fans out small-club events in their originating PostgreSQL transaction. External pushes run under an independent leased delivery worker after commit. Browsers consume only authorized API results. Session-scoped manual sharing uses an authenticated fresh snapshot. The network-only PWA worker validates opaque bindings with Next.js and FastAPI before display and open. [Event matrix, operations and device acceptance](../implementation/M5_OPERATIONS.md)
+
+Password signup uses the server-only FastAPI SUPABASE_SECRET_KEY to create a Supabase password account. Its internal address is the lowercase username SHA-256 hex digest at players.football-ops.invalid. Only that internal identifier is confirmed. The contact address is unverified user metadata. FastAPI requires the server-issued username marker and password AMR for email-provider tokens. The session uses the same SSR cookies and backend membership checks as Facebook.

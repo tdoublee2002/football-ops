@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     lead_minutes: int = Field(default=0, ge=0)
     app_name: str = "Football Ops API"
     supabase_url: str = ""
+    supabase_secret_key: SecretStr | None = None
     supabase_jwt_audience: str = "authenticated"
     database_url: SecretStr | None = None
     db_pool_size: int = Field(default=3, ge=1)

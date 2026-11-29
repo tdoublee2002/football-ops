@@ -1,4 +1,5 @@
 import asyncio
+from collections import deque
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -17,6 +18,7 @@ from app.jobs import router as jobs_router
 from app.matchday import router as matchday_router
 from app.membership import router
 from app.push import router as push_router
+from app.username_auth import router as username_router
 
 
 def create_app(settings: Settings) -> FastAPI:
@@ -50,6 +52,8 @@ def create_app(settings: Settings) -> FastAPI:
         if settings.offline_venue_directory
         else MockAvailability()
     )
+    api.state.signup_attempts = deque()
+    api.include_router(username_router)
     api.include_router(push_router)
     api.include_router(inbox_router)
     api.include_router(jobs_router)

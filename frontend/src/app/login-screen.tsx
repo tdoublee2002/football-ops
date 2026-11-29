@@ -1,4 +1,5 @@
 import Link from "next/link";
+import UsernameForm from "./username-form";
 import { login } from "./actions";
 import { appName } from "./brand";
 import styles from "./login-screen.module.css";
@@ -27,7 +28,8 @@ export default function LoginScreen({ error }: { error?: string }) {
         </div>
         <div className={styles.signIn}>
           {error && <p role="alert">{error}</p>}
-          <form action={login}>
+          <UsernameForm />
+          <form action={login} className={styles.facebook}>
             <button type="submit">
               <svg
                 aria-hidden="true"

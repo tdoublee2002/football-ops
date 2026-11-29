@@ -322,6 +322,7 @@ test("admin opens first match and approves a member who joins the shared roster"
     await expect(friend.getByRole("heading", { name: "รออนุมัติสมาชิก" })).toBeVisible();
     await page.getByRole("link", { name: "สมาชิก", exact: true }).click();
     await page.getByRole("button", { name: "อนุมัติสมาชิก", exact: true }).click();
+    await expect(page.getByText("ไม่มีคำขอรออนุมัติ")).toBeVisible();
     await friend.goto(match);
     await friend.getByRole("button", { name: "ลงชื่อเตะบอล", exact: true }).click();
     await friend.getByRole("button", { name: "ยืนยันการลงชื่อ 1 คน" }).click();
@@ -341,5 +342,66 @@ test("admin opens first match and approves a member who joins the shared roster"
     await expect(page.locator(".count")).toHaveText("0/21");
   } finally {
     await player.close();
+  }
+});
+
+test("username signup, approval and repeat sign-in preserve the player identity", async ({
+  page,
+  browser,
+}) => {
+  const handle = "บอลFriendly";
+  const password = randomBytes(18).toString("hex");
+  const uid = "00000000-0000-4000-8000-000000000003";
+  await page.goto("/");
+  await page.getByRole("button", { name: "สมัครสมาชิกใหม่" }).click();
+  await page.getByLabel("ชื่อผู้ใช้", { exact: true }).fill(handle);
+  await page.getByLabel("อีเมลติดต่อ").fill("admin@example.test");
+  await page.getByLabel("รหัสผ่าน", { exact: true }).fill(password);
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    ).toBeTruthy();
+    await page.getByRole("region", { name: "ปลดล็อกอีโก้ของนาย" }).screenshot({
+      path: test.info().outputPath("username-signup-" + width + ".png"),
+      animations: "disabled",
+    });
+  }
+  await page.getByRole("button", { name: "ส่งคำขอสมัครสมาชิก" }).click();
+  await expect(page.getByRole("heading", { name: "รออนุมัติสมาชิก" })).toBeVisible();
+  expect(
+    sql("SELECT role || '/' || membership_status FROM football_ops.users WHERE id='" + uid + "'"),
+  ).toBe("PLAYER/PENDING");
+  const adminContext = await browser.newContext();
+  try {
+    await adminContext.addCookies([
+      { name: "fixture_persona", value: "admin", url: "http://127.0.0.1:4822" },
+    ]);
+    const organizer = await adminContext.newPage();
+    await organizer.goto("/");
+    await organizer.getByRole("button", { name: "เข้าสู่ระบบด้วย Facebook" }).click();
+    await organizer.getByRole("link", { name: "สมาชิก", exact: true }).click();
+    await organizer
+      .locator("form.request-card")
+      .filter({ hasText: handle })
+      .getByRole("button", { name: "อนุมัติสมาชิก", exact: true })
+      .click();
+    await expect(organizer.locator("form.request-card").filter({ hasText: handle })).toHaveCount(0);
+    await page.getByRole("button", { name: "ตรวจสอบสถานะอีกครั้ง" }).click();
+    await page.getByRole("button", { name: "ลงชื่อเตะบอล", exact: true }).click();
+    await page.getByRole("button", { name: "ยืนยันการลงชื่อ 1 คน" }).click();
+    await expect(page.getByRole("button", { name: "จัดการการลงชื่อ" })).toBeVisible();
+    await page.context().clearCookies();
+    await page.goto("/");
+    await page.getByLabel("ชื่อผู้ใช้", { exact: true }).fill(handle.toLowerCase());
+    await page.getByLabel("รหัสผ่าน", { exact: true }).fill("wrong-password");
+    await page.getByRole("button", { name: "เข้าสู่ระบบด้วยชื่อผู้ใช้" }).click();
+    await expect(page.locator("form").getByRole("alert")).toContainText("ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง");
+    await page.getByLabel("ชื่อผู้ใช้", { exact: true }).fill(handle.toUpperCase());
+    await page.getByLabel("รหัสผ่าน", { exact: true }).fill(password);
+    await page.getByRole("button", { name: "เข้าสู่ระบบด้วยชื่อผู้ใช้" }).click();
+    await expect(page.getByRole("button", { name: "จัดการการลงชื่อ" })).toBeVisible();
+  } finally {
+    await adminContext.close();
   }
 });

@@ -5,6 +5,8 @@ import jwt
 from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from app.username_auth import USERNAME_DOMAIN
+
 Bearer = Annotated[HTTPAuthorizationCredentials | None, Depends(HTTPBearer(auto_error=False))]
 
 
@@ -37,12 +39,20 @@ def authenticated_subject(request: Request, credentials: Bearer) -> Identity:
             options={"require": ["exp", "sub", "iss", "aud"]},
         )
         metadata = claims.get("app_metadata")
-        if (
-            claims.get("role") != "authenticated"
-            or not isinstance(metadata, dict)
-            or metadata.get("provider") != "facebook"
-        ):
+        if claims.get("role") != "authenticated" or not isinstance(metadata, dict):
             raise unauthorized
+        if metadata.get("provider") != "facebook":
+            email = claims.get("email")
+            methods = claims.get("amr")
+            if not (
+                metadata.get("provider") == "email"
+                and metadata.get("football_login") == "username"
+                and isinstance(email, str)
+                and email.endswith("@" + USERNAME_DOMAIN)
+                and isinstance(methods, list)
+                and any(isinstance(m, dict) and m.get("method") == "password" for m in methods)
+            ):
+                raise unauthorized
         user_meta = claims.get("user_metadata")
         name = user_meta.get("full_name") if isinstance(user_meta, dict) else None
         uid = UUID(claims["sub"])

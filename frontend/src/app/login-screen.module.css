@@ -204,3 +204,48 @@
   text-decoration: underline;
   text-underline-offset: 0.18em;
 }
+.credentials {
+  display: grid;
+  gap: 12px;
+}
+.credentials label {
+  display: grid;
+  gap: 4px;
+  font-size: var(--text-secondary);
+}
+.credentials input {
+  width: 100%;
+  min-height: 46px;
+  border: 1px solid #a5adbc;
+  border-radius: 12px;
+  padding: 8px 14px;
+  font-size: 1rem;
+}
+.credentials input:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.credentials p {
+  color: var(--muted);
+  font-size: var(--text-secondary);
+}
+.credentials button:disabled {
+  opacity: 0.65;
+}
+.signIn .switchMode {
+  background: transparent;
+  color: var(--brand);
+  min-height: 44px;
+}
+.facebook button {
+  background: #eff3ff;
+  color: var(--brand);
+}
+
+@media (max-width: 799px) {
+  .hero {
+    min-height: clamp(248px, 36svh, 332px);
+    gap: 20px;
+    padding-bottom: 24px;
+  }
+}
