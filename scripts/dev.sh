@@ -23,5 +23,7 @@ for ((attempt=0; attempt<50; attempt++)); do
 done
 curl -fsS http://127.0.0.1:8000/ready >/dev/null
 cd "$root/frontend"
+# Browsers share localhost cookies across ports, including chunked OAuth sessions.
+NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--max-http-header-size=65536" \
 NEXT_PUBLIC_API_URL=http://127.0.0.1:8000 NEXT_PUBLIC_SITE_URL=http://localhost:3000 \
   pnpm dev --hostname 127.0.0.1 --port 3000
