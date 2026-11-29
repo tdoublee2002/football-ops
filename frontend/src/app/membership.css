@@ -7,7 +7,10 @@
   flex-direction: column;
   color: white;
 }
-.membership header {
+.membership > header {
+  background: var(--pitch-background);
+  background-size: auto 165%;
+  background-position: right center;
   padding: 32px 24px 52px;
   font-size: var(--text-wordmark);
   font-weight: 700;
@@ -96,34 +99,14 @@
 .membership h1 {
   line-height: 1.4;
 }
-.membership-login header {
-  min-height: clamp(264px, 96vw, 428px);
-  display: flex;
-  flex-direction: column;
-  background: url("/matchday/pitch.svg") right top / 50% auto no-repeat;
-}
-.welcome {
-  margin-block: auto;
-  font-size: clamp(30px, 9.3vw, 40px);
-  line-height: 1.2;
-}
-.welcome p {
-  font-size: 14px;
-  font-weight: 400;
-  margin-top: 12px;
-}
-.membership-login section p,
 .membership-status section p {
   color: var(--muted);
 }
-.membership-login section small,
 .membership-status section {
   text-align: center;
 }
-.membership-login form button {
-  background: #176be0;
-}
 .membership-status header {
+  background-size: auto 100%;
   min-height: clamp(210px, 67vw, 285px);
   display: flex;
   flex-direction: column;

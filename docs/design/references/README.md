@@ -22,7 +22,7 @@ Use PNG as the stable visual baseline (rendered in Chromium; no need to depend o
 | [07-player-roster.png](07-player-roster.png) · [SVG](07-player-roster.svg) | S03 subview | Player list | Confirmed roster excerpt; implement separate FIFO waitlist and own-guest actions. |
 | [08-add-guest.png](08-add-guest.png) · [SVG](08-add-guest.svg) | S03 sheet | Add guest | Modal sheet over the existing home; input and sponsor note. |
 | [09-withdraw.png](09-withdraw.png) · [SVG](09-withdraw.svg) | S03 sheet | Withdraw | Self selected; choose sponsored guests individually. |
-| [10-login.png](10-login.png) · [SVG](10-login.svg) | S01 | Facebook login | Only provider; privacy policy link requires actual policy. |
+| [10-login.png](10-login.png) · [SVG](10-login.svg) | S01 | Facebook login | Original surface and hierarchy reference. The approved Ego Awakening copy, shared pitch and motion are specified in S01. |
 | [11-membership-pending.png](11-membership-pending.png) · [SVG](11-membership-pending.svg) | S02 | Pending approval | No protected app data before approval. |
 | [12-notifications.png](12-notifications.png) · [SVG](12-notifications.svg) | S04 | Notifications | Unread highlight, clear visual hierarchy. |
 | [13-profile.png](13-profile.png) · [SVG](13-profile.svg) | S05 | Profile (Avatar example) | Push toggle only for eligible Admin/Avatar; other profile states follow specification. |
@@ -49,4 +49,4 @@ Use PNG as the stable visual baseline (rendered in Chromium; no need to depend o
 3. Compare the captured screenshot side-by-side with the reference PNG. For changes report specific differences in hero proportions, text scale, spacing, card radius, shadow, controls, status/capacity, and navigation. Make corrections before claiming visual completion; if a change is required for accessibility/responsiveness, explain it. Do not claim pixel-perfect match or screenshot test if not run.
 4. Check actual Thai font, keyboard/focus, ≥44px touch targets, contrast, reduced motion, safe area, long names, narrow viewport, and real mobile Safari/PWA before acceptance. Capture relevant states as part of each milestone and wait for owner review. Do not redesign based on agent preference.
 
-For each implemented membership screen, compare its browser capture with its own numbered reference before handoff. Login uses 10, membership approval uses 11, profile uses 13 and member management uses 17. Keep reference actions tied to implemented functionality. The privacy link needs an approved destination and notification preferences belong to M5.
+For each implemented membership screen, compare its browser capture with its own numbered reference before handoff. Login uses 10 with the S01 Ego Awakening revision, membership approval uses 11, profile uses 13 and member management uses 17. Keep reference actions tied to implemented functionality. The privacy link needs an approved destination and notification preferences belong to M5.

@@ -4,7 +4,7 @@
 
 | ID | Screen | Main content and actions |
 |---|---|---|
-| S01 | Login | Blue brand hero, Facebook login only; loading/error; no credentials form. |
+| S01 | Login | Ego Awakening hero with a cropped football pitch and the two-line headline “Awaken / your ego.” The white surface contains the Facebook sign-in action. |
 | S02 | Membership approval | Pending status and sign out; separate rejected/suspended copy, no access to roster. |
 | S03 | Matchday Home | A1: logo/notification, tilted pitch graphic, Matchday., white overlapping panel, status, date, time, field, count, avatar stack, available spaces, one full-width registration CTA, floating home/profile navigation. Show proposed vs confirmed facts explicitly. |
 | S04 | Notifications | Chronological personal notifications; read/unread/empty; click to relevant authorized screen; mark read/all. |
@@ -33,3 +33,11 @@ Player list: numbered confirmed vs FIFO waiting sections; sponsor attribution fo
 See [reference index](references/README.md) for 21 screen/state references and the component board. Use the canonical A1 home first and preserve its three player navigation destinations (Home, Profile, Notifications); roster remains a Home subview. The supporting images are illustrative and do not replace approved functionality, role guards, or unpictured states.
 
 M3 internal review implements S06/S07/S08/S10 from the role-aware Profile. The admin dock links to the action center, booking alternatives, tasks and members. An assigned avatar sees the old and requested slots, contact instructions and explicit outcomes. No completed venue action is inferred from starting contact. Slot alternatives can be entered manually until the availability adapter exists.
+
+## S01 · Ego Awakening
+
+Use the wordmark ไอ้ลัค. above the two-line English headline, followed by อย่าฝากชะตาไว้ที่ปลายเท้าของผู้อื่น. The white login surface reads ปลดล็อกอีโก้ของนาย and ยืนยันตัวตนก่อนลงสนาม. The button pairs the Facebook mark with เข้าสู่ระบบด้วย Facebook. The footer reads สำหรับสมาชิกกลุ่มเท่านั้น.
+
+Keep the hero lettering white on Electric Blue in both browser color schemes. Place a thin Light Blue football pitch outline partially beyond the right edge. On desktop the hero sits above the same curved surface, with the heading and action side by side. A single 760 ms entrance staggers the pitch graphic, masked headline lines, subtitle and surface. Reduced motion shows the final composition immediately. The form is interactive throughout.
+
+Visual review: [390 × 844](reviews/ego-login/login-390.png), [360 × 800](reviews/ego-login/login-360.png), [430 × 932](reviews/ego-login/login-430.png), [desktop](reviews/ego-login/login-1440.png), [recorded entrance](reviews/ego-login/entrance-390.mp4).

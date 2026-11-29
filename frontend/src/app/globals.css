@@ -16,6 +16,10 @@
   --text-numeric: 2rem;
 }
 
+:root {
+  --pitch-background: url("/matchday/pitch.svg") right top / 50% auto no-repeat;
+}
+
 html {
   font-family: var(--font-sans);
   font-size: 100%;

@@ -27,7 +27,7 @@ Typography: The root layout self-hosts the official LINE Seed Sans and LINE Seed
 ```
 
 ## Materials
-1. Solid electric blue hero with tilted pitch line graphic (SVG, no grass).
+1. Every Electric Blue page header uses the same right-cropped football pitch outline from `frontend/public/matchday/pitch.svg`. Login and Matchday use the taller composition. Compact headers show a cropped portion behind their existing content.
 2. White solid content surface overlapping hero, rounded upper corners. Main panel is normal page content, not necessarily draggable; do not show drag handle if inert (proposed accessibility refinement).
 3. Soft elevation on actions and selected cards. Avoid cards within cards unless needed.
 4. On Matchday A1, reserve glass for the floating navigation and circular notification button. Keep the date, roster, avatar chips, primary CTA, and full-width white sheet on solid surfaces. Use a lightweight rim and let the electric-blue pitch show through the notification control. For the two glass controls use backdrop-filter, translucent fill, subtle rim highlight, shadow, solid fallback when unsupported or reduced transparency. Native Apple Liquid Glass refraction not promised; test iOS Safari performance/contrast. Keep important text on opaque surfaces.

@@ -20,7 +20,7 @@ For frontend work also follow `frontend/AGENTS.md`, including the instruction to
 - Use existing package managers and lockfiles. No new runtime dependencies without a documented need. Keep UI consistent with Electric Club; avoid default component themes, new accent colors, and grass-green brand styling.
 - Write tests for business rules, failure cases, authorization and concurrency as applicable. No network calls to the venue in automated tests. Use fixtures/mocks.
 - Run `make check` before handoff; once frontend tests exist, run them too. Report actual commands/results, skipped checks, migrations, remaining assumptions, screenshots for UI changes and changed files. Do not claim a test passed if not run.
-- Keep changes small and reviewable. Do not push/merge/deploy automatically. Update specs only when the owner approves a decision.
+- Keep changes small and reviewable. The owner authorizes publishing completed major changes after the applicable checks pass. Push the verified release to main, let the configured services auto-deploy, and verify Production. Include only the approved scope. Honor any milestone-specific hold. Update specs only when the owner approves a decision.
 
 ## Visual fidelity gate (frontend only)
 - The reference pack is a specification, not inspiration. Open `docs/design/references/01-matchday-a1.png` before home work and the matching reference PNG before each screen/state. Use `22-component-materials.png` for components. V2 supersedes the old simplified reference.

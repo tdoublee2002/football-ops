@@ -2,8 +2,9 @@ import { House, UserRound, UsersRound, ShieldCheck, ChevronRight } from "lucide-
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { login, logout, saveName, updateMember, reviewMember } from "./actions";
+import { logout, saveName, updateMember, reviewMember } from "./actions";
 import { memberApi, type Member, type Status } from "@/lib/membership";
+import LoginScreen from "./login-screen";
 import BookingCenter from "./booking-center";
 import Matchday from "./matchday";
 import { appName } from "./brand";
@@ -40,8 +41,8 @@ async function Screen({ searchParams }: PageProps<"/">) {
   ) {
     return <BookingCenter user={user} view={query.view} error={Boolean(query.error)} />;
   }
-  let title = "เริ่มต้นใช้งาน";
-  let screen = "login";
+  let title: string;
+  let screen: string;
   let content;
   if (unavailable) {
     screen = "unavailable";
@@ -52,14 +53,10 @@ async function Screen({ searchParams }: PageProps<"/">) {
       </form>
     );
   } else if (!user) {
-    content = (
-      <>
-        <p>ลงชื่อเตะบอลกับเพื่อน ๆ ของคุณ</p>
-        <form action={login}>
-          <button>เข้าสู่ระบบด้วย Facebook</button>
-        </form>
-        <small>สำหรับสมาชิกกลุ่มเท่านั้น</small>
-      </>
+    return (
+      <LoginScreen
+        error={query.error ? errors[String(query.error)] || "กรุณาลองอีกครั้ง" : undefined}
+      />
     );
   } else if (user.membership_status !== "APPROVED") {
     screen = "status";
@@ -199,16 +196,6 @@ async function Screen({ searchParams }: PageProps<"/">) {
             <span>{user.role === "ADMIN" ? "Admin" : user.is_avatar ? "Avatar" : "Player"}</span>
           )}
         </div>
-        {screen === "login" && (
-          <div className="welcome">
-            <b lang="en">
-              Good games.
-              <br />
-              Better weekends.
-            </b>
-            <p>วันเสาร์นี้ เจอกันที่สนาม</p>
-          </div>
-        )}
         {screen === "status" && (
           <div className="shield">
             <ShieldCheck size={44} />
