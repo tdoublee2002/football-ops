@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarDays, ClipboardList, LayoutGrid, UsersRound } from "lucide-react";
+import BottomNavigation from "./bottom-navigation";
 import { memberApi, type Member } from "@/lib/membership";
 import { appName } from "./brand";
 import { bookingAction } from "./booking-actions";
@@ -329,29 +329,8 @@ export default async function BookingCenter({
             )}
           </>
         )}
-        <Link href="/?view=profile">กลับไปโปรไฟล์</Link>
-        {admin && (
-          <nav className="dock" aria-label="เมนูผู้จัด">
-            {(
-              [
-                ["center", "Action Center", LayoutGrid],
-                ["booking", "การจองสนาม", CalendarDays],
-                ["tasks", "จัดการงาน", ClipboardList],
-                ["members", "สมาชิก", UsersRound],
-              ] as const
-            ).map(([id, label, Icon]) => (
-              <Link
-                key={id}
-                href={"/?view=" + id}
-                aria-label={label}
-                aria-current={view === id ? "page" : undefined}
-              >
-                <Icon />
-              </Link>
-            ))}
-          </nav>
-        )}
       </section>
+      <BottomNavigation current={view} />
     </main>
   );
 }

@@ -6,7 +6,7 @@
 |---|---|---|
 | S01 | Login | Ego Awakening hero with a cropped football pitch and the two-line headline “Awaken / your ego.” The white surface contains the Facebook sign-in action. |
 | S02 | Membership approval | Pending status and sign out; separate rejected/suspended copy, no access to roster. |
-| S03 | Matchday Home | A1: logo/notification, tilted pitch graphic, Matchday., white overlapping panel, status, date, time, field, count, avatar stack, available spaces, one full-width registration CTA, floating home/profile navigation. Show proposed vs confirmed facts explicitly. |
+| S03 | Matchday Home | A1: logo/notification, tilted pitch graphic, Matchday., white overlapping panel, status, date, time, field, count, avatar stack, available spaces, one full-width registration CTA, shared floating member navigation. Show proposed vs confirmed facts explicitly. |
 | S04 | Notifications | Chronological personal notifications; read/unread/empty; click to relevant authorized screen; mark read/all. |
 | S05 | Profile | display name, Facebook-linked identity, membership, role-specific push opt-in/unsubscribe, sign out. |
 | S06 | Admin Action Center | confirmed headcount/booking/tasks/membership, urgent actionable item with reason, actual/target, owner, due time. All-clear empty state. |
@@ -26,13 +26,17 @@
 ## Sheets and subviews
 Player list: numbered confirmed vs FIFO waiting sections; sponsor attribution for guests; current user's own/guest actions; no private email. Option D registration opens one bottom sheet for self and guests. Select self initially. Each guest has an independent name field. Show the total and a count-aware confirmation action. After submission the same entry manages participation, including explicit individual withdrawals. Keep notifications in the header. Withdraw: explicit self + checkbox choices for each sponsored guest; remaining stay and sponsor remains responsible. Select slot: compare actual durations and fields, show freshness; equal options; selection does not reserve. Assign: eligible approved avatars/admin; due and reason; result screen captures confirmed actual facts and outcome. Booking review: keep/reduce/proceed based on phase; cancellation deadline prominent. Messenger share: current status/date/time/field/count/link, copy, manual paste; no false confirmed label.
 
+## Member navigation
+
+After sign-in every role sees the same fixed bottom bar, including on membership status and empty Matchday screens. The order is หน้าหลัก, ภาพรวม (Action Center), จองสนาม, งาน, สมาชิก, โปรไฟล์. Highlight the screen actually displayed. Existing authorization and route handling apply. Reserve scroll space below the final action and keep modal sheets above the bar. The signed-out login screen has no dock. [Matchday at 390 × 844](reviews/member-navigation/home-390.png) · [Scrolled Members at 320 × 568](reviews/member-navigation/members-320.png).
+
 ## UX constraints
 1–2 taps for common player actions, no push prerequisite for player. iOS Home Screen installation and user gesture for push opt-in, explain only to admin/avatar. In-app remains source of truth. Admin mobile Action Center prioritizes actions; desktop may use sidebar/master-detail. Preserve Electric Club branding across roles. Use safe-area and keyboard-aware sheets; accessible dialog focus; no dead controls. Mockup data (5 Dec 2026, 13:00–15:30, 18/21) illustrative, not live state. For visual regression, compare A1 composition against the canonical `references/01-matchday-a1.png` and capture actual browser screenshots; not an exact screenshot export.
 
 ## V2 screen references
-See [reference index](references/README.md) for 21 screen/state references and the component board. Use the canonical A1 home first and preserve its three player navigation destinations (Home, Profile, Notifications); roster remains a Home subview. The supporting images are illustrative and do not replace approved functionality, role guards, or unpictured states.
+See [reference index](references/README.md) for 21 screen/state references and the component board. Use the canonical A1 home first with the shared member navigation below. Roster remains a Home subview. The supporting images are illustrative and do not replace approved functionality, role guards, or unpictured states.
 
-M3 internal review implements S06/S07/S08/S10 from the role-aware Profile. The admin dock links to the action center, booking alternatives, tasks and members. An assigned avatar sees the old and requested slots, contact instructions and explicit outcomes. No completed venue action is inferred from starting contact. Slot alternatives can be entered manually until the availability adapter exists.
+M3 internal review implements S06/S07/S08/S10 from the role-aware Profile. The shared member dock links to these screens. An assigned avatar sees the old and requested slots, contact instructions and explicit outcomes. No completed venue action is inferred from starting contact. Slot alternatives can be entered manually until the availability adapter exists.
 
 ## S01 · Ego Awakening
 

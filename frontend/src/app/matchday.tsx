@@ -3,7 +3,6 @@
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Match, Guest } from "@/lib/matchday";
 import { readMatch, submitRegistration } from "./registration-actions";
-import Link from "next/link";
 import { useRef, useState } from "react";
 import {
   Bell,
@@ -13,7 +12,6 @@ import {
   X,
   ChevronRight,
   Clock3,
-  House,
   MapPin,
   UserRound,
 } from "lucide-react";
@@ -67,7 +65,6 @@ function Current({ displayName }: { displayName: string }) {
         <button onClick={() => query.refetch()} disabled={query.isFetching}>
           ตรวจสอบอีกครั้ง
         </button>
-        <Link href="/?view=profile">โปรไฟล์</Link>
       </section>
     </main>
   );
@@ -247,14 +244,6 @@ function Session({ data, displayName }: { data: Match; displayName: string }) {
             {trigger}
           </button>
         </div>
-        <nav className="dock" aria-label="เมนูหลัก">
-          <a href="#home" aria-label="หน้าหลัก" aria-current="page">
-            <House />
-          </a>
-          <Link prefetch={false} href="/?view=profile" aria-label="โปรไฟล์">
-            <UserRound />
-          </Link>
-        </nav>
         <p className="fixture-label" role="status">
           {notice || (entries.length > count ? `คิวสำรอง ${entries.length - count} คน` : "")}
         </p>

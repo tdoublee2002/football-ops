@@ -91,11 +91,3 @@
 .operations .op-outcome input {
   min-height: 20px;
 }
-.operations .dock {
-  position: fixed;
-  bottom: max(14px, env(safe-area-inset-bottom));
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 2;
-  margin: 0;
-}

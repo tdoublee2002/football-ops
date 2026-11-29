@@ -1,10 +1,11 @@
-import { House, UserRound, UsersRound, ShieldCheck, ChevronRight } from "lucide-react";
+import { ShieldCheck, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { logout, saveName, updateMember, reviewMember } from "./actions";
 import { memberApi, type Member, type Status } from "@/lib/membership";
 import LoginScreen from "./login-screen";
+import BottomNavigation from "./bottom-navigation";
 import BookingCenter from "./booking-center";
 import Matchday from "./matchday";
 import { appName } from "./brand";
@@ -32,7 +33,12 @@ async function Screen({ searchParams }: PageProps<"/">) {
   const user: Member | null = response?.ok ? await response.json() : null;
   const unavailable = response && !response.ok && response.status !== 401;
   if (user?.membership_status === "APPROVED" && !query.view && !query.error)
-    return <Matchday displayName={user.display_name} />;
+    return (
+      <>
+        <Matchday displayName={user.display_name} />
+        <BottomNavigation current="home" />
+      </>
+    );
   if (
     user?.membership_status === "APPROVED" &&
     typeof query.view === "string" &&
@@ -217,30 +223,8 @@ async function Screen({ searchParams }: PageProps<"/">) {
             <button className="secondary">ออกจากระบบ</button>
           </form>
         )}
-        {user?.membership_status === "APPROVED" && (
-          <nav className="dock" aria-label="เมนูหลัก">
-            <Link href="/" aria-label="หน้าหลัก">
-              <House />
-            </Link>
-            <Link
-              href="/?view=profile"
-              aria-label="โปรไฟล์"
-              aria-current={screen === "profile" ? "page" : undefined}
-            >
-              <UserRound />
-            </Link>
-            {user.role === "ADMIN" && (
-              <Link
-                href="/?view=members"
-                aria-label="จัดการสมาชิก"
-                aria-current={screen === "members" ? "page" : undefined}
-              >
-                <UsersRound />
-              </Link>
-            )}
-          </nav>
-        )}
       </section>
+      {(user || unavailable) && <BottomNavigation current={screen} />}
     </main>
   );
 }

@@ -59,7 +59,7 @@
   color: white;
   font-weight: 700;
 }
-.membership a,
+.membership section a,
 .membership .secondary {
   color: var(--brand);
 }
@@ -177,9 +177,6 @@
 }
 .linked svg {
   color: var(--brand);
-}
-.membership .dock {
-  margin: 16px auto 0;
 }
 .membership-members section {
   background: #f4f6fa;
