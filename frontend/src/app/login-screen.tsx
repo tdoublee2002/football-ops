@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { login } from "./actions";
 import { appName } from "./brand";
 import styles from "./login-screen.module.css";
@@ -42,6 +43,9 @@ export default function LoginScreen({ error }: { error?: string }) {
             </button>
           </form>
           <small>สำหรับสมาชิกกลุ่มเท่านั้น</small>
+          <Link href="/privacy" className={styles.privacy}>
+            นโยบายความเป็นส่วนตัว
+          </Link>
         </div>
       </section>
     </main>

@@ -1,0 +1,51 @@
+.page {
+  max-width: 44rem;
+  margin: 0 auto;
+  background: var(--brand);
+}
+.page header {
+  padding: max(20px, env(safe-area-inset-top)) 24px 32px;
+  background: var(--pitch-background);
+  color: white;
+  font-size: var(--text-wordmark);
+  font-weight: 700;
+}
+.page header a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.page article {
+  min-height: 80svh;
+  padding: 32px clamp(20px, 5vw, 48px) max(48px, env(safe-area-inset-bottom));
+  border-radius: 32px 32px 0 0;
+  background: white;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+.page h1 {
+  font-size: var(--text-h1);
+  line-height: 1.45;
+  font-weight: 700;
+}
+.page h2 {
+  margin-top: 24px;
+  font-size: var(--text-h3);
+  font-weight: 700;
+}
+.page p,
+.page ol {
+  margin-top: 8px;
+}
+.page ol {
+  list-style: decimal;
+  padding-inline-start: 1.6em;
+}
+.page li + li {
+  margin-top: 12px;
+}
+.page article a {
+  color: var(--brand);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}

@@ -51,3 +51,7 @@ M4 is accepted locally and preserved at f360649 on codex/m4-before-notifications
 ## First real match
 
 Admin Booking now provides the manual registration-opening flow from the empty state. The owner chooses the actual details before opening a real session. An approved member can join a proposed or confirmed future match. The next live check needs an actual friend's Facebook account and the owner's intended match details. Meta access for non-testers, real phone delivery and M6 operational checks remain outstanding.
+
+## Public privacy and deletion requests
+
+The signed-out login links to `/privacy`. Both `/privacy` and `/data-deletion` are public, static Thai pages. The owner receives deletion requests by email and verifies the requester before any manual action. Configure Meta with the data deletion **instructions URL**. Business verification is owned by the organizer. Public pages alone do not enable Facebook Login for non-testers.
