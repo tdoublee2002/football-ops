@@ -265,7 +265,8 @@ progress::-moz-progress-bar {
   transform: translateX(-50%);
   width: min(420px, calc(100% - 16px - env(safe-area-inset-left) - env(safe-area-inset-right)));
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  /* Two tabs on the left occupy the same width as three on the right. */
+  grid-template-columns: repeat(2, minmax(0, 1.5fr)) repeat(4, minmax(0, 1fr));
   padding: 4px;
   border-radius: 32px;
   box-shadow:
@@ -355,6 +356,10 @@ body:has(.dock) :is(.membership > section, .matchday > .sheet) {
   }
 }
 @media (max-width: 340px) {
+  .dock {
+    width: calc(100% - 4px - env(safe-area-inset-left) - env(safe-area-inset-right));
+    padding-inline: 3px;
+  }
   .hero {
     min-height: 224px;
   }

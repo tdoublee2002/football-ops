@@ -9,9 +9,9 @@ import {
 import Link from "./navigation-link";
 
 const destinations = [
-  { view: "home", label: "หน้าหลัก", Icon: House },
   { view: "center", label: "ภาพรวม", Icon: LayoutGrid },
   { view: "booking", label: "จองสนาม", Icon: CalendarDays },
+  { view: "home", label: "หน้าหลัก", Icon: House },
   { view: "tasks", label: "งาน", Icon: ClipboardList },
   { view: "members", label: "สมาชิก", Icon: UsersRound },
   { view: "profile", label: "โปรไฟล์", Icon: UserRound },
