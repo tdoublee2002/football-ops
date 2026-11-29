@@ -23,3 +23,5 @@ Payments and bank API/slip verification; public multi-club marketplace; team for
 
 ## Product success
 Members can understand confirmed/proposed date/time, venue, roster and own registration at a glance. Admin sees actionable exceptions and their reasons, not generic analytics. Avatar knows exactly what to request and can record the result. Scheduler prevents unnecessary manual availability checks without hiding booking uncertainty or missing the Wednesday deadline.
+
+M4 adds session-specific automated recommendations, independent Wednesday review and critical alerts on the Admin/Avatar work screens. Admins may prepare a future week while an unfinished Sunday match remains the player home. The assigned human reports different terms offered or already confirmed by the venue. Admin resolves these exceptions. Real notification delivery and production venue access require separate activation.

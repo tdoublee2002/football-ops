@@ -1,8 +1,12 @@
+from datetime import time
+from pathlib import Path
 from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings
 from sqlalchemy.engine import URL, make_url
+
+from app.booking_rules import PREFERRED_KICKOFF
 
 
 def postgres_url(value: str) -> URL:
@@ -13,6 +17,16 @@ def postgres_url(value: str) -> URL:
 
 
 class Settings(BaseSettings):
+    push_delivery_enabled: bool = False
+    vapid_public_key: str = ""
+    vapid_private_key: SecretStr | None = None
+    vapid_subject: str = ""
+    cron_secret: SecretStr | None = None
+    offline_venue_directory: Path | None = None
+    target_start: time = PREFERRED_KICKOFF
+    candidate_ttl: int = Field(default=15, gt=0)
+    booking_increment: int = Field(default=30, gt=0)
+    lead_minutes: int = Field(default=0, ge=0)
     app_name: str = "Football Ops API"
     supabase_url: str = ""
     supabase_jwt_audience: str = "authenticated"

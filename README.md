@@ -33,7 +33,15 @@ cp frontend/.env.example frontend/.env.local
 cp backend/.env.example backend/.env
 ```
 
-Start the frontend and backend in separate terminals.
+For day-to-day development and manual testing, run this from the repository root:
+
+```bash
+make dev
+```
+
+Open http://localhost:3000. Next.js and FastAPI reload edits from the main working tree. Facebook sign-in uses the public Supabase settings in `frontend/.env.local`. Configure the same issuer in `backend/.env` and set its `DATABASE_URL` to the Singapore project’s restricted runtime connection. Manual changes affect the shared application data. The launcher starts only the two application servers. It does not run migrations, Cron, live venue polling or push delivery. Features that depend on a pending production migration become available after its approved rollout. Docker is used separately for isolated integration and browser tests.
+
+To run individual services with separately managed environment settings:
 
 ```bash
 make dev-fe

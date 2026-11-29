@@ -229,3 +229,108 @@
 .member-list details form {
   padding: 0 4px 16px;
 }
+.inbox {
+  display: grid;
+  gap: 8px;
+}
+.membership button.inbox-item {
+  display: grid;
+  gap: 4px;
+  text-align: start;
+  background: white;
+  color: #18202d;
+  padding: 14px;
+  border-radius: 16px;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.membership button.inbox-item[data-unread="true"] {
+  background: #eef2ff;
+}
+.bell {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.unread-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: white;
+  border: 2px solid #345bfa;
+}
+.share-sheet textarea {
+  width: 100%;
+  min-height: 32dvh;
+  font: inherit;
+  padding: 12px;
+  border-radius: 12px;
+}
+
+.share-sheet[open] {
+  display: grid;
+  gap: 12px;
+  padding: 20px 24px max(20px, env(safe-area-inset-bottom));
+  max-height: 90dvh;
+  overflow: auto;
+}
+.share-sheet header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.share-sheet textarea {
+  resize: vertical;
+  background: #f4f6fa;
+  color: var(--ink);
+  border: 0;
+  line-height: 1.5;
+}
+.share-sheet .join {
+  width: 100%;
+  border-radius: 99px;
+}
+.share-sheet button:not(.join) {
+  color: var(--brand);
+}
+.share-sheet [role="status"]:empty,
+.device-settings [role="status"]:empty {
+  display: none;
+}
+.membership .device-settings {
+  padding: 12px 0;
+  gap: 10px;
+  flex: none;
+}
+.device-settings summary {
+  min-height: 44px;
+  align-content: center;
+}
+.inbox .inbox-read-all {
+  justify-self: end;
+  background: transparent;
+  color: var(--brand);
+  font-size: var(--text-secondary);
+  padding: 0 4px;
+}
+
+.pwa-update {
+  position: fixed;
+  z-index: 3;
+  top: env(safe-area-inset-top);
+  left: 50%;
+  transform: translateX(-50%);
+  background: white;
+  color: var(--ink);
+  padding: 4px 16px;
+  border-radius: 16px;
+  box-shadow: 0 2px 8px #18202d18;
+  white-space: nowrap;
+}
+.pwa-update button {
+  color: var(--brand);
+  min-height: 44px;
+}

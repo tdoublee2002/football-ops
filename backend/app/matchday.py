@@ -4,11 +4,12 @@ from hashlib import sha256
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
+from app.automation import on_facts, review_before_mutation, rollover, timestamp
 from app.membership import DB, Actor
 
 router = APIRouter(prefix="/api/v1/sessions")
@@ -66,7 +67,7 @@ class Match(BaseModel):
 
 
 @asynccontextmanager
-async def session_scope(db, actor, sid=None, *, write=False):
+async def session_scope(db, actor, state, sid=None, *, write=False):
     async with db.begin() as conn:
         # Keep the membership decision valid for this transaction.
         approved = await conn.scalar(
@@ -75,6 +76,12 @@ async def session_scope(db, actor, sid=None, *, write=False):
         )
         if approved != "APPROVED":
             raise HTTPException(403, "Approved membership required")
+        if sid is None and await conn.scalar(
+            text("""SELECT EXISTS(
+            SELECT FROM football_ops.football_sessions WHERE current_match
+              AND status IN ('COMPLETED','CANCELLED'))""")
+        ):
+            await rollover(conn, timestamp(state), False)
         where = "id=:sid" if sid is not None else "current_match"
         lock = "FOR UPDATE" if write else "FOR SHARE"
         session = (
@@ -102,7 +109,7 @@ def can_register(session, now):
     )
 
 
-async def snapshot(conn, session, uid):
+async def snapshot(conn, session, uid, now):
     params = {"sid": session["id"], "uid": uid}
     rows = (
         await conn.execute(
@@ -131,9 +138,7 @@ async def snapshot(conn, session, uid):
         **session,
         confirmed_booking=session["confirmed_start"] is not None,
         kickoff=session["confirmed_start"] or session["proposed_start"],
-        registration_open=can_register(
-            session, await conn.scalar(text("SELECT clock_timestamp()"))
-        ),
+        registration_open=can_register(session, now),
         participants=entries,
         registration=Registration(
             revision=version or 0, participants=[p for p in entries if p.owned]
@@ -142,26 +147,36 @@ async def snapshot(conn, session, uid):
 
 
 @router.get("/current")
-async def current(actor: Actor, db: DB) -> Match | None:
-    async with session_scope(db, actor) as (conn, session):
-        return await snapshot(conn, session, actor.id) if session else None
+async def current(actor: Actor, db: DB, request: Request) -> Match | None:
+    async with session_scope(db, actor, request.app.state) as (conn, session):
+        return (
+            await snapshot(conn, session, actor.id, timestamp(request.app.state))
+            if session
+            else None
+        )
+
+
+@router.get("/{sid}")
+async def match_by_id(sid: UUID, actor: Actor, db: DB, request: Request) -> Match:
+    async with session_scope(db, actor, request.app.state, sid) as (conn, session):
+        return await snapshot(conn, session, actor.id, timestamp(request.app.state))
 
 
 @router.get("/{sid}/participants")
-async def roster(sid: UUID, actor: Actor, db: DB) -> list[Entry]:
-    async with session_scope(db, actor, sid) as (conn, session):
-        return (await snapshot(conn, session, actor.id)).participants
+async def roster(sid: UUID, actor: Actor, db: DB, request: Request) -> list[Entry]:
+    async with session_scope(db, actor, request.app.state, sid) as (conn, session):
+        return (await snapshot(conn, session, actor.id, timestamp(request.app.state))).participants
 
 
 @router.get("/{sid}/my-registration")
-async def registration(sid: UUID, actor: Actor, db: DB) -> Registration:
-    async with session_scope(db, actor, sid) as (conn, session):
-        return (await snapshot(conn, session, actor.id)).registration
+async def registration(sid: UUID, actor: Actor, db: DB, request: Request) -> Registration:
+    async with session_scope(db, actor, request.app.state, sid) as (conn, session):
+        return (await snapshot(conn, session, actor.id, timestamp(request.app.state))).registration
 
 
-async def allocate_seats(conn, sid):
+async def allocate_seats(conn, sid, new_ids, now):
     # Seats are unique within the session. Pair free seats with eligible waiters in FIFO order.
-    await conn.execute(
+    promoted = await conn.execute(
         text("""
         WITH free AS (
             SELECT n,row_number() OVER(ORDER BY n) AS rank FROM generate_series(1,21) n
@@ -173,16 +188,30 @@ async def allocate_seats(conn, sid):
               AND u.membership_status='APPROVED' ORDER BY p.queue_order LIMIT 21
         )
         UPDATE football_ops.participants p SET seat=f.n FROM free f JOIN waiting w USING(rank)
-        WHERE p.id=w.id
+        WHERE p.id=w.id RETURNING p.id,p.responsible_id,p.name
     """),
         {"sid": sid},
     )
 
+    from app.inbox import publish
+
+    for pid, owner, name in promoted:
+        if pid not in new_ids:
+            await publish(
+                conn,
+                "promotion:" + str(pid),
+                "promoted",
+                now,
+                sid=sid,
+                subject=owner,
+                details={"name": name},
+            )
+
 
 @router.put("/{sid}/my-registration")
-async def reconcile(sid: UUID, body: Desired, actor: Actor, db: DB) -> Match:
-    async with session_scope(db, actor, sid, write=True) as (conn, session):
-        if not can_register(session, await conn.scalar(text("SELECT clock_timestamp()"))):
+async def reconcile(sid: UUID, body: Desired, actor: Actor, db: DB, request: Request) -> Match:
+    async with session_scope(db, actor, request.app.state, sid, write=True) as (conn, session):
+        if not can_register(session, timestamp(request.app.state)):
             raise HTTPException(409, "registration_closed")
         params = {"sid": sid, "uid": actor.id}
         version = (
@@ -198,9 +227,13 @@ async def reconcile(sid: UUID, body: Desired, actor: Actor, db: DB) -> Match:
         digest = sha256(body.model_dump_json().encode()).hexdigest()
         if body.revision != revision:
             if version and body.revision + 1 == revision and version[1] == digest:
-                return await snapshot(conn, session, actor.id)
+                return await snapshot(conn, session, actor.id, timestamp(request.app.state))
             raise HTTPException(409, "stale_registration")
 
+        count_query = text("""SELECT count(*) FROM football_ops.participants WHERE session_id=:sid
+            AND seat IS NOT NULL AND withdrawn_at IS NULL""")
+        count_before = await conn.scalar(count_query, params) if session["week_key"] else None
+        await review_before_mutation(conn, session, request.app.state)
         rows = (
             (
                 await conn.execute(
@@ -253,7 +286,7 @@ async def reconcile(sid: UUID, body: Desired, actor: Actor, db: DB) -> Match:
                 if getattr(exc.orig, "sqlstate", None) == "23505":
                     raise HTTPException(409, "guest_identifier_unavailable") from None
                 raise
-        await allocate_seats(conn, sid)
+        await allocate_seats(conn, sid, {pid for pid, _, _ in new}, timestamp(request.app.state))
         await conn.execute(
             text("""
             INSERT INTO football_ops.registration_versions
@@ -263,4 +296,15 @@ async def reconcile(sid: UUID, body: Desired, actor: Actor, db: DB) -> Match:
         """),
             {**params, "revision": revision + 1, "digest": digest},
         )
-        return await snapshot(conn, session, actor.id)
+        if session["week_key"] and count_before != await conn.scalar(count_query, params):
+            await on_facts(conn, sid, request.app.state)
+            session = (
+                (
+                    await conn.execute(
+                        text("SELECT * FROM football_ops.football_sessions WHERE id=:sid"), params
+                    )
+                )
+                .mappings()
+                .one()
+            )
+        return await snapshot(conn, session, actor.id, timestamp(request.app.state))

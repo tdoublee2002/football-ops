@@ -28,7 +28,7 @@ Player list: numbered confirmed vs FIFO waiting sections; sponsor attribution fo
 
 ## Member navigation
 
-After sign-in every role sees the same fixed bottom bar, including on membership status and empty Matchday screens. The order is ภาพรวม (Action Center), จองสนาม, หน้าหลัก, งาน, สมาชิก, โปรไฟล์. Center the Home icon on the viewport midpoint. Highlight the screen actually displayed. Existing authorization and route handling apply. Reserve scroll space below the final action and keep modal sheets above the bar. The signed-out login screen has no dock. [Matchday at 390 × 844](reviews/member-navigation/home-390.png) · [Scrolled Members at 320 × 568](reviews/member-navigation/members-320.png).
+After sign-in every role sees the same fixed bottom bar, including on membership status and empty Matchday screens. The order is จองสนาม, หน้าหลัก, สมาชิก, โปรไฟล์. Center the Home icon on the viewport midpoint. Highlight the screen actually displayed. Existing authorization and route handling apply. Reserve scroll space below the final action and keep modal sheets above the bar. The signed-out login screen has no dock. [Matchday at 390 × 844](reviews/member-navigation/home-390.png) · [Scrolled Members at 320 × 568](reviews/member-navigation/members-320.png).
 
 ## UX constraints
 1–2 taps for common player actions, no push prerequisite for player. iOS Home Screen installation and user gesture for push opt-in, explain only to admin/avatar. In-app remains source of truth. Admin mobile Action Center prioritizes actions; desktop may use sidebar/master-detail. Preserve Electric Club branding across roles. Use safe-area and keyboard-aware sheets; accessible dialog focus; no dead controls. Mockup data (5 Dec 2026, 13:00–15:30, 18/21) illustrative, not live state. For visual regression, compare A1 composition against the canonical `references/01-matchday-a1.png` and capture actual browser screenshots; not an exact screenshot export.
@@ -36,7 +36,9 @@ After sign-in every role sees the same fixed bottom bar, including on membership
 ## V2 screen references
 See [reference index](references/README.md) for 21 screen/state references and the component board. Use the canonical A1 home first with the shared member navigation below. Roster remains a Home subview. The supporting images are illustrative and do not replace approved functionality, role guards, or unpictured states.
 
-M3 internal review implements S06/S07/S08/S10 from the role-aware Profile. The shared member dock links to these screens. An assigned avatar sees the old and requested slots, contact instructions and explicit outcomes. No completed venue action is inferred from starting contact. Slot alternatives can be entered manually until the availability adapter exists.
+M3 internal review implements S06/S07/S08/S10 from the role-aware Profile. Admins open Action Center from Profile and follow active tasks from Action Center or Booking. Assigned avatars open their tasks from Profile. An assigned avatar sees the old and requested slots, contact instructions and explicit outcomes. No completed venue action is inferred from starting contact. Slot alternatives can be entered manually until the availability adapter exists.
+
+M4 augments the existing booking screens with a week selector, decision reason, confirmed headcount, target minutes, observation freshness and critical deadlines. Admin acts on alternative offers and discrepancies. Assigned staff see an obsolete-contact warning and can acknowledge cessation. The work screens refresh while visible and on return to the tab. Existing Matchday and registration composition are preserved.
 
 ## S01 · Ego Awakening
 
@@ -45,3 +47,7 @@ Use the wordmark ไอ้ลัค. above the two-line English headline, follow
 Keep the hero lettering white on Electric Blue in both browser color schemes. Place a thin Light Blue football pitch outline partially beyond the right edge. On desktop the hero sits above the same curved surface, with the heading and action side by side. A single 760 ms entrance staggers the pitch graphic, masked headline lines, subtitle and surface. Reduced motion shows the final composition immediately. The form is interactive throughout.
 
 Visual review: [390 × 844](reviews/ego-login/login-390.png), [360 × 800](reviews/ego-login/login-360.png), [430 × 932](reviews/ego-login/login-430.png), [desktop](reviews/ego-login/login-1440.png), [recorded entrance](reviews/ego-login/entrance-390.mp4).
+
+## M5 communication screens
+
+S03 opens personal notifications through the bell, including when there is no current match. A small unread indicator is also announced in the bell label. S04 uses the shared pitch header, an opaque surface and distinct read/unread rows. Selecting an item marks it read and opens its authorized destination. S03 offers a share sheet with selectable text, copy feedback and native sharing where supported. S05 houses installation guidance and the eligible organizer’s per-device push opt-in. The four-item member dock is shared across these screens.

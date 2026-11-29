@@ -3,10 +3,26 @@
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 from sqlalchemy import text
 
+from app.automation import (
+    change,
+    encode,
+    event,
+    on_facts,
+    opened,
+    promote_after_terminal,
+    refresh_policy,
+    revalidate,
+    review_before_mutation,
+    save_slot,
+    slot_of,
+    timestamp,
+)
+from app.booking_rules import Slot as RuleSlot
+from app.booking_rules import eligible_kickoff
 from app.matchday import session_scope
 from app.membership import DB, Actor, find_member, require_admin
 
@@ -27,14 +43,28 @@ class Slot(Input):
 class TaskRequest(Input):
     candidate: UUID | None
     prior_booking: UUID | None
+    decision_key: str | None = None
 
 
 class TaskAction(Input):
     revision: int = Field(ge=0)
-    action: Literal["assign", "start", "confirmed", "failed", "unreachable"]
+    action: Literal[
+        "assign",
+        "start",
+        "confirmed",
+        "failed",
+        "unreachable",
+        "alternative",
+        "reported_confirmed",
+        "approve_offer",
+        "reject_offer",
+        "reconcile",
+        "ceased",
+    ]
     assignee: UUID | None = None
     note: str = Field(default="", max_length=500)
     released: bool = False
+    offered: Slot | None = None
 
 
 def task_kind(prior, slot):
@@ -81,8 +111,8 @@ async def candidate(conn, sid, cid):
 
 
 @router.get("/current")
-async def workspace(actor: Actor, db: DB):
-    async with session_scope(db, actor) as (conn, session):
+async def workspace(actor: Actor, db: DB, request: Request, sid: UUID | None = None):
+    async with session_scope(db, actor, request.app.state, sid) as (conn, session):
         member = await find_member(conn, actor.id)
         admin = member.role == "ADMIN"
         if not admin and not member.is_avatar:
@@ -105,7 +135,23 @@ async def workspace(actor: Actor, db: DB):
             uid=actor.id,
         )
         return dict(
-            session=session,
+            session={k: v for k, v in session.items() if k not in ("critical_booking", "keep_key")},
+            weeks=await rows(
+                conn,
+                """SELECT id,week_key,current_match FROM football_ops.football_sessions
+                WHERE week_key IS NOT NULL AND status NOT IN ('CANCELLED','COMPLETED')
+                ORDER BY week_key""",
+            ),
+            alerts=await rows(
+                conn,
+                """SELECT kind,details,created_at FROM football_ops.automation_events
+                WHERE session_id=:sid AND (audience='members' OR :admin OR
+                (audience='admin_assignee' AND details->>'assignee'=:uid))
+                ORDER BY created_at DESC LIMIT 20""",
+                sid=sid,
+                admin=admin,
+                uid=str(actor.id),
+            ),
             actual=await actual(conn, sid),
             tasks=tasks,
             players=await conn.scalar(
@@ -121,8 +167,9 @@ async def workspace(actor: Actor, db: DB):
             candidates=await rows(
                 conn,
                 """SELECT * FROM football_ops.booking_candidates
-                WHERE session_id=:sid AND start_at>now() ORDER BY start_at,field,minutes""",
+                WHERE session_id=:sid AND start_at>:now ORDER BY start_at,field,minutes""",
                 sid=sid,
+                now=timestamp(request.app.state),
             )
             if admin
             else [],
@@ -137,8 +184,7 @@ async def workspace(actor: Actor, db: DB):
         )
 
 
-async def check_open(conn, session, slot=None):
-    now = await conn.scalar(text("SELECT clock_timestamp()"))
+def check_open(session, now, slot=None):
     if session["status"] not in ("SEARCHING", "REGISTRATION_OPEN", "BOOKED") or (
         slot and slot["start_at"] <= now
     ):
@@ -146,10 +192,10 @@ async def check_open(conn, session, slot=None):
 
 
 @router.post("/{sid}/candidates")
-async def propose(sid: UUID, body: Slot, actor: Actor, db: DB):
-    async with session_scope(db, actor, sid, write=True) as (conn, session):
+async def propose(sid: UUID, body: Slot, actor: Actor, db: DB, request: Request):
+    async with session_scope(db, actor, request.app.state, sid, write=True) as (conn, session):
         require_admin(await find_member(conn, actor.id))
-        await check_open(conn, session, body.model_dump())
+        check_open(session, timestamp(request.app.state), body.model_dump())
         await conn.execute(
             text("""INSERT INTO football_ops.booking_candidates
             (session_id,field,start_at,minutes) VALUES (:sid,:field,:start_at,:minutes)
@@ -160,38 +206,57 @@ async def propose(sid: UUID, body: Slot, actor: Actor, db: DB):
 
 
 @router.post("/{sid}/tasks")
-async def create_task(sid: UUID, body: TaskRequest, actor: Actor, db: DB):
-    async with session_scope(db, actor, sid, write=True) as (conn, session):
+async def create_task(sid: UUID, body: TaskRequest, actor: Actor, db: DB, request: Request):
+    async with session_scope(db, actor, request.app.state, sid, write=True) as (conn, session):
         require_admin(await find_member(conn, actor.id))
         slot = await candidate(conn, sid, body.candidate)
-        await check_open(conn, session, slot)
+        check_open(session, timestamp(request.app.state), slot)
         prior = await actual(conn, sid)
         if (prior["id"] if prior else None) != body.prior_booking:
             raise HTTPException(409, "Booking changed")
+        windows = None
+        if session["week_key"] and slot and slot["available_until"]:
+            windows = revalidate(
+                request.app.state, session["week_key"], slot_of(slot), slot_of(prior)
+            )
+        session = await refresh_policy(conn, session, request.app.state, windows)
+        rec = session["recommendation"] or {}
+        if session["week_key"] and (
+            body.decision_key != rec.get("key")
+            or (slot and str(slot["id"]) not in rec.get("choices", []))
+        ):
+            raise HTTPException(409, "Decision changed")
         kind = task_kind(prior, slot)
         tid = await conn.scalar(
             text("""INSERT INTO football_ops.booking_tasks
-            (session_id,kind,candidate_id,prior_booking)
-            VALUES(:sid,:kind,:candidate,:prior_booking)
+            (session_id,kind,candidate_id,prior_booking,decision_key)
+            VALUES(:sid,:kind,:candidate,:prior_booking,:decision_key)
             ON CONFLICT DO NOTHING RETURNING id"""),
             dict(sid=sid, kind=kind, **body.model_dump()),
         )
         if not tid:
             raise HTTPException(409, "Contact task already open")
+        await event(
+            conn,
+            sid,
+            "new:" + str(tid),
+            "awaiting_assignment",
+            "admin",
+            timestamp(request.app.state),
+            {},
+            tid=tid,
+        )
         if kind == "BOOK" and slot is not None:
-            await conn.execute(
-                text("""UPDATE football_ops.football_sessions SET
-                status='REGISTRATION_OPEN',field=:field,proposed_start=:start_at,
-                duration_minutes=:minutes
-                        WHERE id=:sid"""),
-                dict(slot, sid=sid),
-            )
+            await opened(conn, sid, slot["id"], slot_of(slot), timestamp(request.app.state))
+            await on_facts(conn, sid, request.app.state)
         return {"id": tid}
 
 
 @router.post("/{sid}/tasks/{tid}")
-async def advance(sid: UUID, tid: UUID, body: TaskAction, actor: Actor, db: DB):
-    async with session_scope(db, actor, sid, write=True) as (conn, session):
+async def advance(sid: UUID, tid: UUID, body: TaskAction, actor: Actor, db: DB, request: Request):
+    state = request.app.state
+    admin_actions = ("assign", "approve_offer", "reject_offer", "reconcile")
+    async with session_scope(db, actor, request.app.state, sid, write=True) as (conn, session):
         member = await find_member(conn, actor.id)
         records = await rows(
             conn,
@@ -202,11 +267,16 @@ async def advance(sid: UUID, tid: UUID, body: TaskAction, actor: Actor, db: DB):
         if not records:
             raise HTTPException(404)
         task = records[0]
-        if body.action == "assign":
+        if body.action in admin_actions:
             require_admin(member)
         elif task["assignee"] != member.id or not (member.role == "ADMIN" or member.is_avatar):
             raise HTTPException(403)
-        outcome = {"confirmed": "COMPLETED", "failed": "FAILED"}.get(body.action)
+        outcome = {
+            "confirmed": "COMPLETED",
+            "reconcile": "COMPLETED",
+            "ceased": "CANCELLED",
+            "failed": "FAILED",
+        }.get(body.action)
         if (
             outcome
             and task["status"] == outcome
@@ -218,6 +288,106 @@ async def advance(sid: UUID, tid: UUID, body: TaskAction, actor: Actor, db: DB):
             raise HTTPException(409, "Stale task")
         assignee = task["assignee"]
         result = None
+        prior = None
+        slot = None
+        now = timestamp(state)
+        offer = task["offer"]
+        if body.action in ("alternative", "reported_confirmed"):
+            if task["status"] != "IN_PROGRESS" or not body.offered or task["offer_state"]:
+                raise HTTPException(409, "Active contact and new offer required")
+            details = body.offered.model_dump()
+            await change(
+                conn,
+                """UPDATE football_ops.booking_tasks SET offer=CAST(:offer AS jsonb),
+                offer_state=:action,revision=revision+1,note=:note,review_reason='venue_response'
+                WHERE id=:tid""",
+                tid=tid,
+                offer=encode(details),
+                action=body.action,
+                note=body.note,
+            )
+            await event(
+                conn,
+                sid,
+                "offer:" + str(tid),
+                body.action,
+                "admin_assignee",
+                now,
+                dict(**details, assignee=assignee, note=body.note),
+                tid=tid,
+            )
+            return {"status": "IN_PROGRESS"}
+        if task["offer_state"] in ("alternative", "reported_confirmed"):
+            allowed = (
+                ("approve_offer", "reject_offer")
+                if task["offer_state"] == "alternative"
+                else ("reconcile",)
+            )
+            if body.action not in allowed:
+                raise HTTPException(409, "Admin resolution required")
+        if body.action in ("approve_offer", "reject_offer", "reconcile"):
+            if not offer or task["status"] != "IN_PROGRESS":
+                raise HTTPException(409, "No open offer")
+            if body.action != "reconcile":
+                if task["offer_state"] != "alternative":
+                    raise HTTPException(409, "Confirmed facts require reconciliation")
+                if body.action == "approve_offer" and session["week_key"]:
+                    session = await refresh_policy(conn, session, state)
+                await change(
+                    conn,
+                    """UPDATE football_ops.booking_tasks SET status='CANCELLED',
+                    offer_state=:resolution,revision=revision+1,finished_at=:now WHERE id=:tid""",
+                    tid=tid,
+                    resolution=body.action,
+                    now=now,
+                )
+                if body.action == "approve_offer":
+                    proposed = Slot.model_validate(offer)
+                    slot = RuleSlot(proposed.field, proposed.start_at, proposed.minutes)
+                    check_open(
+                        session, timestamp(request.app.state), offer | {"start_at": slot.start}
+                    )
+                    if session["week_key"]:
+                        rec = session["recommendation"]
+                        if rec["critical"] or (
+                            task["prior_booking"] is None and rec["reason"] == "insufficient_count"
+                        ):
+                            raise HTTPException(409, "Booking conditions changed")
+                        if not eligible_kickoff(
+                            slot, session["week_key"], timestamp(state), state.settings.lead_minutes
+                        ):
+                            raise HTTPException(409, "Offer outside booking window")
+                    cid = await save_slot(conn, sid, slot)
+                    prior = await actual(conn, sid)
+                    kind = task_kind(prior, offer | {"start_at": slot.start})
+                    inserted = await change(
+                        conn,
+                        """INSERT INTO football_ops.booking_tasks(
+                        session_id,kind,
+                        candidate_id,prior_booking,decision_key)
+                        VALUES(:sid,:kind,:cid,:bid,:key) RETURNING id""",
+                        sid=sid,
+                        kind=kind,
+                        cid=cid,
+                        bid=task["prior_booking"],
+                        key=(session["recommendation"] or {}).get("key"),
+                    )
+                    next_tid = inserted.scalar_one()
+                    await event(
+                        conn,
+                        sid,
+                        "new:" + str(next_tid),
+                        "awaiting_assignment",
+                        "admin",
+                        now,
+                        {},
+                        tid=next_tid,
+                    )
+                else:
+                    await on_facts(conn, sid, state)
+                return {"status": "CANCELLED"}
+            if task["offer_state"] != "reported_confirmed":
+                raise HTTPException(409, "No confirmed facts to reconcile")
         if body.action == "assign":
             if task["status"] == "IN_PROGRESS":
                 raise HTTPException(409, "Contact in progress")
@@ -231,20 +401,69 @@ async def advance(sid: UUID, tid: UUID, body: TaskAction, actor: Actor, db: DB):
             assignee = eligible
             status = "ASSIGNED"
         elif body.action == "start":
+            slot = await candidate(conn, sid, task["candidate_id"])
+            windows = None
+            if session["week_key"] and slot and slot["available_until"]:
+                windows = revalidate(
+                    state, session["week_key"], slot_of(slot), slot_of(await actual(conn, sid))
+                )
+            session = await refresh_policy(conn, session, state, windows)
+            task = (
+                await rows(conn, "SELECT * FROM football_ops.booking_tasks WHERE id=:tid", tid=tid)
+            )[0]
             if task["status"] != "ASSIGNED":
                 raise HTTPException(409, "Task is not assigned")
+            rec = session["recommendation"] or {}
+            if task["review_reason"] or (
+                task["decision_key"] and rec.get("key") != task["decision_key"]
+            ):
+                raise HTTPException(409, "Review before further contact")
+            if (
+                task["kind"] == "CANCEL"
+                and rec.get("critical")
+                and rec.get("reason") != "missed_cutoff"
+            ):
+                from app.booking_rules import deadlines
+
+                if now >= deadlines(session["week_key"])[1]:
+                    raise HTTPException(409, "Cutoff passed; admin review required")
+            check_open(session, timestamp(request.app.state), slot)
+            selected_slot = slot_of(slot)
+            if (
+                session["week_key"]
+                and selected_slot
+                and not eligible_kickoff(
+                    selected_slot,
+                    session["week_key"],
+                    timestamp(state),
+                    state.settings.lead_minutes,
+                )
+            ):
+                raise HTTPException(409, "Slot outside booking window")
             status = "IN_PROGRESS"
         else:
             if task["status"] != "IN_PROGRESS":
                 raise HTTPException(409, "Start task first")
             status = outcome or "IN_PROGRESS"
-            if body.action == "confirmed":
+            if body.action in ("confirmed", "reconcile"):
+                await review_before_mutation(conn, session, state)
                 prior = await actual(conn, sid)
                 if (prior["id"] if prior else None) != task["prior_booking"]:
                     raise HTTPException(409, "Booking changed")
                 slot = await candidate(conn, sid, task["candidate_id"])
-                await check_open(conn, session, slot)
-                if task["kind"] == "CHANGE_SLOT" and not body.released:
+                if body.action == "reconcile":
+                    reported = Slot.model_validate(offer)
+                    slot = {
+                        "field": reported.field,
+                        "start_at": reported.start_at,
+                        "minutes": reported.minutes,
+                    }
+                if (
+                    prior
+                    and slot
+                    and (prior["field"], prior["start_at"]) != (slot["field"], slot["start_at"])
+                    and not body.released
+                ):
                     raise HTTPException(422, "Confirm old slot release")
                 if prior:
                     await conn.execute(
@@ -283,4 +502,54 @@ async def advance(sid: UUID, tid: UUID, body: TaskAction, actor: Actor, db: DB):
                 tid=tid,
             ),
         )
+        if body.action == "assign" and assignee != task["assignee"]:
+            await event(
+                conn,
+                sid,
+                f"assigned:{tid}:{task['revision']}",
+                "assigned",
+                "assignee",
+                now,
+                {},
+                tid=tid,
+            )
+        if outcome:
+            if status == "COMPLETED":
+                await event(
+                    conn,
+                    sid,
+                    "actual:" + str(tid),
+                    "booking_changed",
+                    "members",
+                    now,
+                    {
+                        "previous": dict(prior) if prior else None,
+                        "new": dict(slot) if slot else None,
+                    },
+                )
+            await on_facts(conn, sid, state)
+            if status == "COMPLETED" and slot is None:
+                await promote_after_terminal(conn, sid, now)
         return {"status": status}
+
+
+class Keep(Input):
+    key: str
+
+
+@router.post("/{sid}/keep")
+async def keep_booking(sid: UUID, body: Keep, actor: Actor, db: DB, request: Request):
+    async with session_scope(db, actor, request.app.state, sid, write=True) as (conn, session):
+        require_admin(await find_member(conn, actor.id))
+        session = await refresh_policy(conn, session, request.app.state)
+        rec = session["recommendation"] or {}
+        if body.key != rec.get("key") or rec.get("reason") != "reduce_or_keep":
+            raise HTTPException(409, "Review changed")
+        await change(
+            conn,
+            "UPDATE football_ops.football_sessions SET keep_key=:key WHERE id=:sid",
+            key=rec["keep_key"],
+            sid=sid,
+        )
+        await on_facts(conn, sid, request.app.state)
+        return {"status": "KEEP"}

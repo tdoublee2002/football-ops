@@ -1,9 +1,11 @@
 import { ShieldCheck, ChevronRight } from "lucide-react";
-import Link from "next/link";
+import Link from "./navigation-link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { logout, saveName, updateMember, reviewMember } from "./actions";
+import { saveName, updateMember, reviewMember } from "./actions";
 import { memberApi, type Member, type Status } from "@/lib/membership";
+import { AccountQueries, NotificationCenter } from "./notification-center";
+import { DeviceLifecycle, DeviceSettings, LogoutButton } from "./device";
 import LoginScreen from "./login-screen";
 import BottomNavigation from "./bottom-navigation";
 import BookingCenter from "./booking-center";
@@ -32,10 +34,29 @@ async function Screen({ searchParams }: PageProps<"/">) {
   const response = configured ? await memberApi("me") : null;
   const user: Member | null = response?.ok ? await response.json() : null;
   const unavailable = response && !response.ok && response.status !== 401;
+  return (
+    <AccountQueries
+      key={
+        user ? [user.id, user.membership_status, user.role, user.is_avatar].join("/") : "signed-out"
+      }
+    >
+      {!unavailable && <DeviceLifecycle owner={user?.id ?? null} />}
+      {await contentFor(user, query, Boolean(unavailable))}
+    </AccountQueries>
+  );
+}
+async function contentFor(
+  user: Member | null,
+  query: Awaited<PageProps<"/">["searchParams"]>,
+  unavailable: boolean,
+) {
   if (user?.membership_status === "APPROVED" && !query.view && !query.error)
     return (
       <>
-        <Matchday displayName={user.display_name} />
+        <Matchday
+          displayName={user.display_name}
+          sid={typeof query.sid === "string" ? query.sid : undefined}
+        />
         <BottomNavigation current="home" />
       </>
     );
@@ -45,7 +66,14 @@ async function Screen({ searchParams }: PageProps<"/">) {
     ((user.role === "ADMIN" && ["center", "booking", "tasks"].includes(query.view)) ||
       (user.is_avatar && query.view === "tasks"))
   ) {
-    return <BookingCenter user={user} view={query.view} error={Boolean(query.error)} />;
+    return (
+      <BookingCenter
+        sid={typeof query.sid === "string" ? query.sid : undefined}
+        user={user}
+        view={query.view}
+        error={Boolean(query.error)}
+      />
+    );
   }
   let title: string;
   let screen: string;
@@ -82,6 +110,10 @@ async function Screen({ searchParams }: PageProps<"/">) {
         </form>
       </>
     );
+  } else if (query.view === "notifications") {
+    screen = "notifications";
+    title = "การแจ้งเตือน";
+    content = <NotificationCenter />;
   } else if (query.view === "members" && user.role === "ADMIN") {
     screen = "members";
     title = "สมาชิก";
@@ -174,6 +206,8 @@ async function Screen({ searchParams }: PageProps<"/">) {
             {user.role === "ADMIN" ? "Action Center" : "งานของฉัน"}
           </Link>
         )}
+        <DeviceSettings uid={user.id} eligible={user.role === "ADMIN" || user.is_avatar} />
+        <Link href="/?view=notifications">การแจ้งเตือน</Link>
         <form action={saveName}>
           <label>
             ชื่อที่แสดง
@@ -207,22 +241,24 @@ async function Screen({ searchParams }: PageProps<"/">) {
             <ShieldCheck size={44} />
           </div>
         )}
-        {(screen === "members" || screen === "profile") && (
+        {["members", "profile", "notifications"].includes(screen) && (
           <>
-            <small>{screen === "members" ? "คำขอและสิทธิ์การใช้งาน" : "บัญชีและการตั้งค่า"}</small>
+            <small>
+              {screen === "members"
+                ? "คำขอและสิทธิ์การใช้งาน"
+                : screen === "notifications"
+                  ? "กิจกรรมของคุณ"
+                  : "บัญชีและการตั้งค่า"}
+            </small>
             <h1>{title}</h1>
           </>
         )}
       </header>
       <section>
-        {screen !== "members" && screen !== "profile" && <h1>{title}</h1>}
+        {!["members", "profile", "notifications"].includes(screen) && <h1>{title}</h1>}
         {query.error && <p role="alert">{errors[String(query.error)] || "กรุณาลองอีกครั้ง"}</p>}
         {content}
-        {(user || unavailable) && (
-          <form action={logout}>
-            <button className="secondary">ออกจากระบบ</button>
-          </form>
-        )}
+        {(user || unavailable) && screen !== "notifications" && <LogoutButton />}
       </section>
       {(user || unavailable) && <BottomNavigation current={screen} />}
     </main>

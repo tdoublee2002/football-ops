@@ -22,6 +22,8 @@ export async function login() {
   redirect(error || !data.url ? "/?error=login" : data.url);
 }
 export async function logout() {
+  const { revokeDevice } = await import("./push-actions");
+  await revokeDevice();
   const { error } = await (await authClient(true)).auth.signOut({ scope: "local" });
   redirect(error ? "/?error=logout" : "/");
 }

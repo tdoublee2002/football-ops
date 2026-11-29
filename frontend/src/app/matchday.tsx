@@ -1,11 +1,10 @@
 "use client";
 
-import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Match, Guest } from "@/lib/matchday";
 import { readMatch, submitRegistration } from "./registration-actions";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
-  Bell,
   CircleCheck,
   Circle,
   CirclePlus,
@@ -17,7 +16,8 @@ import {
 } from "lucide-react";
 import { appName } from "./brand";
 
-const key = ["matchday", "current"] as const;
+import { InboxBell } from "./notification-center";
+import ShareSession from "./share-session";
 const statuses: Record<string, string> = {
   SEARCHING: "กำลังหาสนาม",
   REGISTRATION_OPEN: "เวลาที่เสนอ · ยังไม่ยืนยันสนาม",
@@ -37,26 +37,23 @@ const timeFormat = new Intl.DateTimeFormat("th-TH", {
   hour: "2-digit",
   minute: "2-digit",
 });
-export default function Home({ displayName }: { displayName: string }) {
-  const [client] = useState(() => new QueryClient());
-  return (
-    <QueryClientProvider client={client}>
-      <Current displayName={displayName} />
-    </QueryClientProvider>
-  );
-}
-function Current({ displayName }: { displayName: string }) {
+export default function Home({ displayName, sid }: { displayName: string; sid?: string }) {
+  const key = ["matchday", sid ?? "current"];
   const query = useQuery({
     queryKey: key,
-    queryFn: readMatch,
+    queryFn: () => readMatch(sid),
     refetchInterval: 30000,
     retry: false,
   });
   if (query.data && !query.isError)
-    return <Session key={query.data.id} data={query.data} displayName={displayName} />;
+    return <Session key={query.data.id} data={query.data} displayName={displayName} sid={sid} />;
   return (
     <main className="membership">
-      <header>{appName}.</header>
+      <header>
+        <div className="topline">
+          {appName}.<InboxBell />
+        </div>
+      </header>
       <section>
         <h1>Matchday</h1>
         <p role="status">
@@ -69,7 +66,8 @@ function Current({ displayName }: { displayName: string }) {
     </main>
   );
 }
-function Session({ data, displayName }: { data: Match; displayName: string }) {
+function Session({ data, displayName, sid }: { data: Match; displayName: string; sid?: string }) {
+  const key = ["matchday", sid ?? "current"];
   const client = useQueryClient();
   const start = data.kickoff ? new Date(data.kickoff) : null;
   const end =
@@ -91,10 +89,17 @@ function Session({ data, displayName }: { data: Match; displayName: string }) {
   const [self, setSelf] = useState(true),
     [guests, setGuests] = useState<Guest[]>([]);
   const [revision, setRevision] = useState(0),
-    [busy, setBusy] = useState(false),
+    [operation, setOperation] = useState<"opening" | "saving" | null>(null),
+    [toast, setToast] = useState(""),
     [notice, setNotice] = useState("");
   const pending = useRef(false),
     dialog = useRef<HTMLDialogElement>(null);
+  const busy = operation !== null;
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(""), 4500);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
   const total = guests.length + Number(self);
   const originalSelf = owned.find((p) => p.is_self);
   const originalGuests = owned.filter((p) => !p.is_self);
@@ -117,13 +122,18 @@ function Session({ data, displayName }: { data: Match; displayName: string }) {
     setRevision(latest.registration.revision);
   }
   async function refresh() {
-    const latest = await client.fetchQuery({ queryKey: key, queryFn: readMatch, staleTime: 0 });
+    const latest = await client.fetchQuery({
+      queryKey: key,
+      queryFn: () => readMatch(sid),
+      staleTime: 0,
+    });
     return latest?.id === data.id ? latest : null;
   }
   async function openSheet() {
     if (pending.current) return;
     pending.current = true;
-    setBusy(true);
+    setOperation("opening");
+    setToast("");
     setNotice("");
     try {
       const latest = await refresh();
@@ -135,13 +145,13 @@ function Session({ data, displayName }: { data: Match; displayName: string }) {
       setNotice("โหลดข้อมูลไม่สำเร็จ กรุณาลองอีกครั้ง");
     } finally {
       pending.current = false;
-      setBusy(false);
+      setOperation(null);
     }
   }
   async function save() {
     if (pending.current) return;
     pending.current = true;
-    setBusy(true);
+    setOperation("saving");
     setNotice("");
     try {
       const result = await submitRegistration(data.id, { revision, attending: self, guests });
@@ -150,12 +160,16 @@ function Session({ data, displayName }: { data: Match; displayName: string }) {
         dialog.current?.close();
         const people = result.match.registration.participants;
         const queued = people.filter((p) => p.status === "WAITLISTED");
-        setNotice(
-          people.length
-            ? `บันทึกแล้ว · ตัวจริง ${people.length - queued.length} คน · สำรอง ${queued.length} คน`
-            : "ถอนชื่อแล้ว",
-        );
-        await client.invalidateQueries({ queryKey: key });
+        const confirmed = people.length - queued.length;
+        const seats = [
+          confirmed && `ตัวจริง ${confirmed} คน`,
+          queued.length && `สำรอง ${queued.length} คน`,
+        ]
+          .filter(Boolean)
+          .join(" · ");
+        setToast(people.length ? `บันทึกแล้ว · ${seats}` : "ถอนชื่อแล้ว");
+        void client.invalidateQueries({ queryKey: key });
+        void client.invalidateQueries({ queryKey: ["notifications"] });
       } else if (result.error === "stale_registration" || result.error === "registration_closed") {
         const latest = await refresh();
         if (latest?.registration_open) {
@@ -166,13 +180,14 @@ function Session({ data, displayName }: { data: Match; displayName: string }) {
           setNotice("ปิดรับลงชื่อแล้ว");
         }
       } else if (result.error === "forbidden") {
+        setNotice("บัญชีนี้ไม่มีสิทธิ์แก้ไขรายชื่อแล้ว");
         await client.invalidateQueries({ queryKey: key });
       } else setNotice("บันทึกไม่สำเร็จ กรุณาตรวจสอบข้อมูลแล้วลองอีกครั้ง");
     } catch {
       setNotice("ยังยืนยันผลไม่ได้ กรุณาลองอีกครั้ง");
     } finally {
       pending.current = false;
-      setBusy(false);
+      setOperation(null);
     }
   }
   const dirty =
@@ -184,9 +199,7 @@ function Session({ data, displayName }: { data: Match; displayName: string }) {
       <header className="hero">
         <div className="topline">
           <span className="wordmark">{appName}.</span>
-          <button className="bell" popoverTarget="preview-note" aria-label="การแจ้งเตือน (ตัวอย่าง)">
-            <Bell />
-          </button>
+          <InboxBell />
         </div>
         <div className="intro">
           <p lang="en">CALLING ALL EGOISTS</p>
@@ -240,13 +253,27 @@ function Session({ data, displayName }: { data: Match; displayName: string }) {
           </p>
         </section>
         <div className="actions">
-          <button className="join" onClick={openSheet} disabled={busy || !data.registration_open}>
-            {trigger}
+          <button
+            className="join"
+            onClick={openSheet}
+            disabled={busy || !data.registration_open}
+            aria-busy={operation === "opening"}
+          >
+            {operation === "opening" ? "กำลังโหลดรายชื่อ…" : trigger}
           </button>
         </div>
-        <p className="fixture-label" role="status">
-          {notice || (entries.length > count ? `คิวสำรอง ${entries.length - count} คน` : "")}
-        </p>
+        <ShareSession sid={data.id} />
+        {entries.length > count && (
+          <p className="fixture-label">คิวสำรอง {entries.length - count} คน</p>
+        )}
+        {notice && (
+          <p className="home-notice fixture-label" role="alert">
+            {notice}
+          </p>
+        )}
+        <div className="registration-toast" role="status" aria-atomic="true">
+          {toast && <span>{toast}</span>}
+        </div>
       </div>
       <dialog ref={dialog} className="registration" aria-labelledby="registration-title">
         <form
@@ -327,7 +354,7 @@ function Session({ data, displayName }: { data: Match; displayName: string }) {
                 ที่ว่าง {available} ที่ · ผู้ลงชื่อเพิ่ม {waiting} คนจะเข้าคิวสำรองตามลำดับ
               </p>
             )}
-            {notice && <p role="status">{notice}</p>}
+            {notice && <p role="alert">{notice}</p>}
           </fieldset>
           <footer>
             <p aria-live="polite">
@@ -335,11 +362,16 @@ function Session({ data, displayName }: { data: Match; displayName: string }) {
             </p>
             <button
               className="join"
+              aria-busy={operation === "saving"}
               disabled={
                 busy || !data.registration_open || !dirty || guests.some((g) => !g.name.trim())
               }
             >
-              {owned.length ? "ยืนยันการเปลี่ยนแปลง" : `ยืนยันการลงชื่อ ${added} คน`}
+              {operation === "saving"
+                ? "กำลังบันทึก…"
+                : owned.length
+                  ? "ยืนยันการเปลี่ยนแปลง"
+                  : `ยืนยันการลงชื่อ ${added} คน`}
             </button>
           </footer>
         </form>
@@ -374,18 +406,6 @@ function Session({ data, displayName }: { data: Match; displayName: string }) {
         )}
         <button popoverTarget="roster-preview" popoverTargetAction="hide">
           ปิด
-        </button>
-      </section>
-      <section
-        popover="auto"
-        id="preview-note"
-        aria-labelledby="preview-title"
-        className="preview-pop"
-      >
-        <h2 id="preview-title">การแจ้งเตือน</h2>
-        <p>ระบบแจ้งเตือนยังไม่เปิดใช้งาน</p>
-        <button popoverTarget="preview-note" popoverTargetAction="hide">
-          กลับหน้านัด
         </button>
       </section>
     </main>

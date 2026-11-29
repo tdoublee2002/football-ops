@@ -20,6 +20,12 @@ Status vocabulary:
 | [Screen specifications](design/SCREEN_SPECIFICATIONS.md) | Role-specific screens and states |
 | [Visual references V2](design/references/README.md) | Canonical A1, screen/state PNG + SVG, material board and visual QA |
 | [Decisions](implementation/DECISIONS.md) | Confirmed, proposed and open items |
+| [Supabase region migration](implementation/SUPABASE_REGION_MIGRATION.md) | Live Singapore release, verified authentication, timings and Sydney rollback procedure |
+| [Navigation performance audit](implementation/navigation-audit/README.md) | Six-screen browser timings, API and database traces, runtime regions and proposed next steps |
+| [M4 final acceptance](implementation/M4_ACCEPTANCE.md) | Six reviewed behaviors, confirmed defaults and isolated test results |
+| [M4 operations](implementation/M4_OPERATIONS.md) | Offline provider settings, GMT schedules, recovery and activation gates |
+| [M5 acceptance](implementation/M5_ACCEPTANCE.md) | Local verification and outstanding phone tests |
+| [M5 operations](implementation/M5_OPERATIONS.md) | Recipient matrix, scheduler, retry recovery, device lifecycle and rollout |
 | [Implementation plan](implementation/IMPLEMENTATION_PLAN.md) | Candidate vertical slices and acceptance gates |
 
 Read the decisions register before implementing. Visual references are reconstructed mockups, not exported original screenshots, not production code, and not a pixel-perfect native Liquid Glass implementation. Sample users/dates/times are illustrative only.

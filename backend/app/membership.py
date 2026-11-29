@@ -48,29 +48,48 @@ def database(request: Request) -> AsyncEngine:
 DB = Annotated[AsyncEngine, Depends(database)]
 
 
-async def find_member(conn: AsyncConnection, uid: UUID) -> Member:
+async def lookup_member(conn: AsyncConnection, uid: UUID) -> Member | None:
     row = (
         (await conn.execute(text("SELECT * FROM football_ops.users WHERE id=:id"), {"id": uid}))
         .mappings()
         .one_or_none()
     )
-    if row is None:
+    return Member.model_validate(row) if row is not None else None
+
+
+async def find_member(conn: AsyncConnection, uid: UUID) -> Member:
+    member = await lookup_member(conn, uid)
+    if member is None:
         raise HTTPException(404, "Member unavailable")
-    return Member.model_validate(row)
+    return member
 
 
 async def provision(
-    identity: Annotated[Identity, Depends(authenticated_subject)], db: DB
+    request: Request, identity: Annotated[Identity, Depends(authenticated_subject)], db: DB
 ) -> Member:
     try:
         async with db.begin() as conn:
-            await conn.execute(
+            member = await lookup_member(conn, identity.id)
+            if member is not None:
+                return member
+            inserted = await conn.execute(
                 text(
                     "INSERT INTO football_ops.users(id,display_name) VALUES (:id,:name) "
-                    "ON CONFLICT (id) DO NOTHING"
+                    "ON CONFLICT (id) DO NOTHING RETURNING id"
                 ),
                 {"id": identity.id, "name": identity.display_name},
             )
+            if inserted.first():
+                from app.automation import timestamp
+                from app.inbox import publish
+
+                await publish(
+                    conn,
+                    "member:" + str(identity.id),
+                    "membership_request",
+                    timestamp(request.app.state),
+                    subject=identity.id,
+                )
             return await find_member(conn, identity.id)
     except IntegrityError as exc:
         if getattr(exc.orig, "sqlstate", None) == "23503":
@@ -152,4 +171,14 @@ async def manage(uid: UUID, change: AdminChange, actor: Actor, db: DB) -> Member
             ),
             updated.model_dump(),
         )
+        if updated.membership_status != "APPROVED" or not (
+            updated.is_avatar or updated.role == "ADMIN"
+        ):
+            await conn.execute(
+                text(
+                    "UPDATE football_ops.push_subscriptions SET active=false,updated_at=now() "
+                    "WHERE owner_id=:id AND active"
+                ),
+                {"id": uid},
+            )
         return updated

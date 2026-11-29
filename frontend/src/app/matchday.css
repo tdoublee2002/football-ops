@@ -263,10 +263,10 @@ progress::-moz-progress-bar {
   bottom: var(--dock-offset);
   left: 50%;
   transform: translateX(-50%);
-  width: min(420px, calc(100% - 16px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  width: min(352px, calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));
   display: grid;
-  /* Two tabs on the left occupy the same width as three on the right. */
-  grid-template-columns: repeat(2, minmax(0, 1.5fr)) repeat(4, minmax(0, 1fr));
+  /* Balance one destination left of Home against two on the right. */
+  grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
   padding: 4px;
   border-radius: 32px;
   box-shadow:
@@ -284,6 +284,10 @@ progress::-moz-progress-bar {
   font-size: var(--text-caption);
   line-height: 1.4;
   white-space: nowrap;
+}
+.dock a:first-child {
+  width: 50%;
+  justify-self: center;
 }
 .dock a[aria-current="page"] {
   background: #e2e9ff;
@@ -356,10 +360,6 @@ body:has(.dock) :is(.membership > section, .matchday > .sheet) {
   }
 }
 @media (max-width: 340px) {
-  .dock {
-    width: calc(100% - 4px - env(safe-area-inset-left) - env(safe-area-inset-right));
-    padding-inline: 3px;
-  }
   .hero {
     min-height: 224px;
   }
@@ -586,5 +586,38 @@ body:has(.registration[open]) {
       transform: translateY(0);
       opacity: 1;
     }
+  }
+}
+
+.matchday:has(.registration[open]) .home-notice {
+  display: none;
+}
+.registration-toast {
+  position: fixed;
+  z-index: 2;
+  top: calc(env(safe-area-inset-top) + 16px);
+  left: calc(50% + 8px);
+  width: max-content;
+  max-width: min(260px, calc(100% - 176px));
+  transform: translateX(-50%);
+  pointer-events: none;
+  text-align: center;
+}
+.registration-toast span {
+  display: block;
+  padding: 7px 14px;
+  border-radius: 16px;
+  background: var(--ink);
+  color: white;
+  font-size: var(--text-secondary);
+  line-height: 1.5;
+}
+@media (max-width: 340px) {
+  .registration-toast {
+    top: calc(env(safe-area-inset-top) + 12px);
+  }
+  .registration-toast span {
+    padding: 5px 9px;
+    font-size: var(--text-caption);
   }
 }

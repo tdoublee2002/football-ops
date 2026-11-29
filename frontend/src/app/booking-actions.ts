@@ -8,7 +8,9 @@ export async function bookingAction(form: FormData) {
   const sid = get("session");
   const task = get("task");
   const view = get("view");
-  const back = "/?view=" + (["booking", "tasks", "center"].includes(view) ? view : "tasks");
+  const sessionQuery = "&sid=" + encodeURIComponent(sid);
+  const back =
+    "/?view=" + (["booking", "tasks", "center"].includes(view) ? view : "tasks") + sessionQuery;
   if (!uuid.test(sid) || (task && !uuid.test(task))) redirect(back + "&error=update");
   let path = "booking/" + sid;
   let body;
@@ -21,9 +23,17 @@ export async function bookingAction(form: FormData) {
         minutes: Number(get("minutes")),
       };
       break;
+    case "keep":
+      path += "/keep";
+      body = { key: get("decision") };
+      break;
     case "create":
       path += "/tasks";
-      body = { candidate: get("candidate") || null, prior_booking: get("prior") || null };
+      body = {
+        candidate: get("candidate") || null,
+        decision_key: get("decision") || null,
+        prior_booking: get("prior") || null,
+      };
       break;
     default:
       if (!task) redirect(back + "&error=update");
@@ -33,6 +43,13 @@ export async function bookingAction(form: FormData) {
         revision: Number(get("revision")),
         assignee: get("assignee") || null,
         note: get("note"),
+        offered: ["alternative", "reported_confirmed"].includes(get("action"))
+          ? {
+              field: get("field"),
+              start_at: get("start") + ":00+07:00",
+              minutes: Number(get("minutes")),
+            }
+          : null,
         released: form.has("released"),
       };
   }
@@ -40,7 +57,7 @@ export async function bookingAction(form: FormData) {
   redirect(
     res.ok
       ? get("action") === "create"
-        ? "/?view=tasks"
+        ? "/?view=tasks" + sessionQuery
         : back
       : back + "&error=" + (res.status === 409 ? "stale" : "update"),
   );

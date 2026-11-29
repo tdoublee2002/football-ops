@@ -6,6 +6,7 @@ import "./matchday.css";
 
 export const metadata: Metadata = {
   title: `Matchday · ${appName}`,
+  icons: { apple: "/icons/pitch-192.png" },
   description: "นัดเตะบอลประจำสัปดาห์",
 };
 

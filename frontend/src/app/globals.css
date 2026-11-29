@@ -25,3 +25,8 @@ html {
   font-size: 100%;
   font-synthesis-weight: none;
 }
+
+a:has(> [data-navigation-pending="true"]) {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}

@@ -7,6 +7,7 @@ help:
 	@echo "Football Ops - Development Commands"
 	@echo ""
 	@echo "make install       Install dependencies"
+	@echo "make dev           Run the working tree at localhost:3000 using the configured Supabase project"
 	@echo "make dev-fe        Start frontend"
 	@echo "make dev-be        Start backend"
 	@echo "make lint          Run linters"
@@ -20,6 +21,10 @@ help:
 install:
 	cd frontend && pnpm install --frozen-lockfile
 	cd backend && uv sync --locked
+
+.PHONY: dev
+dev:
+	bash scripts/dev.sh
 
 dev-fe:
 	cd frontend && pnpm dev
@@ -54,3 +59,7 @@ check: lint format-check typecheck test build
 .PHONY: test-postgres
 test-postgres:
 	./scripts/test-postgres.sh
+
+.PHONY: test-m5-browser
+test-m5-browser:
+	./scripts/test-m5-browser.sh

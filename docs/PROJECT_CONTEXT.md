@@ -4,6 +4,12 @@
 
 ไอ้ลัค helps a private group organize its weekly game at Polo Football Park. The organizer used to check the venue website, post a numbered list in Messenger and track payments by asking players to remove their names after transferring. The first priority is booking and roster coordination. Fee collection can follow later.
 
+## Current production infrastructure
+
+Before starting new work, compare GitHub main with active production releases and reconcile upstream changes while preserving local edits. The owner runs `make dev` from the main project folder and tests the current working tree at http://localhost:3000. Both application servers reload from that tree. Manual testing uses Facebook authentication and the existing Singapore Supabase database via the local API and its restricted runtime role. Local actions affect real records. The development launcher never applies production migrations. Publish the same reviewed changes after tests pass and release gates are approved. Automated tests continue to use isolated fixtures.
+
+The owner approved the booking and notification release on 2026-11-29. The Singapore application schema was backed up before applying the two approved migrations, and its revision was verified at `0006_notifications`. The existing membership UUID and permissions were preserved. There were no sessions, participants, bookings, or tasks at migration. Production Cron has zero active jobs, live venue polling is inactive, and external push delivery is disabled. Facebook sign-in and approved Admin access were verified at the earlier Singapore cutover. The [cutover record](implementation/SUPABASE_REGION_MIGRATION.md) includes measurements, deployment identifiers and recovery instructions.
+
 ## Why the current flow looks this way
 
 - Players hesitate to sign up without a day and time. Find a suitable slot first, open registration with the proposed details, and show what the venue has actually confirmed. Admin assigns a human Avatar to call the venue or handles the call personally.
@@ -33,3 +39,11 @@ M0/M1 checkpoint: `bc4bd60`. M2 has been exercised with two approved accounts, l
 ## M3 local internal review
 
 The operator selects among proposed slots, creates work and assigns an approved avatar or admin. Only that assignee records the venue response. The current booking survives failed or unanswered calls. The local migration is 0004_booking_tasks. On 2026-11-29 the owner approved production M2–M3 and the hosted revision was verified at 0004_booking_tasks. The API runtime role read all booking tables and the event view. There were zero sessions and bookings at release. Role-specific pages are reachable from Profile. For the browser evidence and remaining gates see the [M3 review](design/reviews/m3/README.md).
+
+## M4 local acceptance scope
+
+M3 checkpoint 2dbc994 was pushed to main and deployed on Railway and Vercel. Production Supabase was verified at 0004_booking_tasks. The M4 handoff's older production assumption is historical. M4 uses local revision 0005_booking_automation, an offline provider, isolated PostgreSQL and local OAuth fixtures. O1–O3 business decisions are recorded in the decisions register. Activation is separate from local acceptance. See the [operations guide](implementation/M4_OPERATIONS.md).
+
+## M5 local handoff
+
+M4 is accepted locally and preserved at f360649 on codex/m4-before-notifications. The Singapore production database was inspected read-only at 0004_booking_tasks with zero active Cron jobs. Vercel’s production alias reported READY at e9f4c5e. The local M5 migration is 0006_notifications. See [M5 acceptance](implementation/M5_ACCEPTANCE.md) and [operations](implementation/M5_OPERATIONS.md) for test evidence and physical-device gates. The owner subsequently approved the schema migration and code release. Physical-device testing and separate approval remain requirements for activating real delivery and scheduling.

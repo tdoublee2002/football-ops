@@ -9,10 +9,14 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
+from app.availability import MockAvailability, OfflineAvailability
 from app.bookings import router as bookings_router
 from app.config import Settings, postgres_url
+from app.inbox import router as inbox_router
+from app.jobs import router as jobs_router
 from app.matchday import router as matchday_router
 from app.membership import router
+from app.push import router as push_router
 
 
 def create_app(settings: Settings) -> FastAPI:
@@ -27,6 +31,7 @@ def create_app(settings: Settings) -> FastAPI:
                 pool_size=settings.db_pool_size,
                 max_overflow=settings.db_max_overflow,
                 pool_pre_ping=True,
+                hide_parameters=True,
                 connect_args={"connect_timeout": 3},
             )
         api.state.engine = engine
@@ -38,6 +43,16 @@ def create_app(settings: Settings) -> FastAPI:
                 engine = None
 
     api = FastAPI(title=settings.app_name, version="0.1.0", lifespan=lifespan)
+    api.state.settings = settings
+    api.state.clock = None
+    api.state.availability = (
+        OfflineAvailability(settings.offline_venue_directory)
+        if settings.offline_venue_directory
+        else MockAvailability()
+    )
+    api.include_router(push_router)
+    api.include_router(inbox_router)
+    api.include_router(jobs_router)
     api.state.issuer = settings.supabase_url.rstrip("/") + "/auth/v1"
     api.state.audience = settings.supabase_jwt_audience
     api.state.jwks = (

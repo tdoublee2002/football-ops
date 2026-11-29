@@ -2,8 +2,10 @@
 import { memberApi } from "@/lib/membership";
 import type { Desired, Match } from "@/lib/matchday";
 
-export async function readMatch(): Promise<Match | null> {
-  const response = await memberApi("sessions/current");
+export async function readMatch(sid?: string): Promise<Match | null> {
+  const response = await memberApi(
+    "sessions/" + (sid && /^[a-f0-9-]{36}$/i.test(sid) ? sid : "current"),
+  );
   if (!response.ok) throw new Error("Matchday unavailable");
   return response.json();
 }

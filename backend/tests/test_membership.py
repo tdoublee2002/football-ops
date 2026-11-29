@@ -52,8 +52,11 @@ def test_membership_lifecycle(issuer):
     ) as api:
         admin = token(issuer, ADMIN)
         player = token(issuer)
-        for bearer in [admin, player, player]:
-            row = api.get(ME, headers=bearer).json()
+        with ThreadPoolExecutor(2) as pool:
+            first_logins = list(pool.map(lambda _: api.get(ME, headers=player), range(2)))
+        assert all(response.status_code == 200 for response in first_logins)
+        assert first_logins[0].json() == first_logins[1].json()
+        for row in [first_logins[0].json(), api.get(ME, headers=admin).json()]:
             assert (row["role"], row["membership_status"]) == ("PLAYER", "PENDING")
 
         def patch(bearer, uid, **values):
